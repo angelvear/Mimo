@@ -101,12 +101,9 @@ public class AuthController {
         } else {
             Optional<UserAccount> byEmail = userRepository.findByEmailIgnoreCase(identity.email());
             if (byEmail.isPresent()) {
-                user = byEmail.get();
-                if (identity.sub().startsWith("google-demo-")) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Usa el método de acceso original de esta cuenta.");
-                }
-                user.setGoogleSub(identity.sub());
-                user = userRepository.save(user);
+                // Un correo coincidente no demuestra la titularidad de la cuenta local.
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Ese correo ya tiene una cuenta en Mimo. Usa tu método de acceso original.");
             } else {
                 UserAccount created = new UserAccount();
                 created.setEmail(identity.email());

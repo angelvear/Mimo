@@ -46,3 +46,10 @@ Abre en el navegador: **http://localhost:8085**
   - `mishi@petgram.local` / `petgram123`
   - `copito@petgram.local` / `petgram123`
   - `kiwi@petgram.local` / `petgram123`
+
+## Registro e inicio con Google
+
+1. Crea un cliente de tipo Aplicación web en [Google Auth Platform](https://console.cloud.google.com/auth/clients). Configura la audiencia y los datos de marca de Mimo si Google lo solicita.
+2. En Orígenes autorizados de JavaScript añade https://mimo-web-9ink.onrender.com sin ruta ni barra final. Para las pruebas locales puedes añadir http://localhost y http://localhost:8085. Se usa una ventana emergente con callback de JavaScript.
+3. En Render abre mimo-web → Environment → Edit → Add variable. Define GOOGLE_CLIENT_ID con el ID público completo que acaba en .apps.googleusercontent.com y elige Save and deploy. No se necesita un secreto de cliente.
+4. Abre /api/auth/config y confirma que googleClientId contiene el ID. Comprueba Crear cuenta e Iniciar sesión. La primera autenticación crea una cuenta de Mimo, las posteriores usan el identificador de Google. Las cuentas de correo existentes conservan su método original sin vinculación automática.

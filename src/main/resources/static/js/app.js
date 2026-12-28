@@ -68,7 +68,7 @@
     posts: [],
     followingPets: [],
     discoverPets: [],
-    authConfig: { googleClientId: '', googleDemoEnabled: true },
+    authConfig: { googleClientId: '', googleDemoEnabled: false },
     activeDialogId: null,
     lastFocusedTrigger: null,
     pendingDelete: null // { type: 'post' | 'comment', postId, commentId }
@@ -436,34 +436,58 @@
     setFieldInvalid('auth-password', false);
 
     if (!$('view-auth').classList.contains('hidden')) {
+      renderGoogleButton();
       document.title = isLogin ? 'Iniciar sesión | Mimo' : 'Crear cuenta | Mimo';
     }
   }
 
+  let googleReady = false;
+  function renderGoogleButton() {
+    if (!googleReady || $('view-auth').classList.contains('hidden')) return;
+    const container = $('google-real-container');
+    container.classList.remove('hidden');
+    container.classList.add('flex');
+    container.replaceChildren();
+    window.google.accounts.id.renderButton(container, {
+      type: 'standard', theme: 'outline', size: 'large', shape: 'pill', locale: 'es',
+      width: Math.min(380, container.clientWidth || 280),
+      text: state.authMode === 'register' ? 'signup_with' : 'signin_with'
+    });
+    $('auth-divider').classList.remove('hidden');
+  }
+
   async function loadAuthConfig() {
+    const status = $('google-status');
+    const unavailable = () => {
+      status.textContent = 'No se pudo cargar Google. Puedes usar tu correo o recargar la página.';
+      status.classList.remove('hidden');
+    };
     try {
       const cfg = await apiFetch('/api/auth/config');
       state.authConfig = cfg;
       if (!cfg.googleDemoEnabled) {
-        $('btn-google-demo').hidden = true;
-        $('btn-google-demo').classList.add('hidden');
         $('btn-hero-demo').parentElement.style.display = 'none';
         $('btn-quick-bruno').parentElement.style.display = 'none';
-        if (!cfg.googleClientId) $('google-real-container').parentElement.nextElementSibling.style.display = 'none';
       }
-
-      if (cfg.googleClientId && window.google && window.google.accounts) {
-        const realContainer = $('google-real-container');
-        realContainer.classList.remove('hidden');
-        realContainer.classList.add('flex');
-        $('btn-google-demo').classList.add('hidden');
+      if (!cfg.googleClientId) {
+        if (cfg.googleDemoEnabled) {
+          $('btn-google-demo').classList.remove('hidden');
+          $('auth-divider').classList.remove('hidden');
+        }
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client?hl=es';
+      script.async = true;
+      script.onerror = unavailable;
+      script.onload = () => {
+        if (!window.google?.accounts?.id) return unavailable();
         window.google.accounts.id.initialize({
           client_id: cfg.googleClientId,
-          callback: async (resp) => {
+          callback: async ({credential}) => {
             try {
               const session = await apiFetch('/api/auth/google', {
-                method: 'POST',
-                body: JSON.stringify({ credential: resp.credential })
+                method: 'POST', body: JSON.stringify({credential})
               });
               await handlePostLogin(session);
             } catch (err) {
@@ -471,15 +495,12 @@
             }
           }
         });
-        window.google.accounts.id.renderButton(realContainer, {
-          theme: 'outline',
-          size: 'large',
-          width: Math.min(380, window.innerWidth - 48),
-          text: 'continue_with'
-        });
-      }
+        googleReady = true;
+        renderGoogleButton();
+      };
+      document.head.appendChild(script);
     } catch (_) {
-      // Si aún carga el script GSI, mantenemos botón Google local
+      unavailable();
     }
   }
 

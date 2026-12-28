@@ -1,14 +1,12 @@
 package com.petgram.security;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
 import java.io.IOException;
-import java.net.URI;
-import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.util.List;
+import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,16 +19,16 @@ public class GoogleTokenVerifier {
 
     private final String googleClientId;
     private final boolean demoEnabled;
-    private final ObjectMapper objectMapper;
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final GoogleIdTokenVerifier verifier;
 
     public GoogleTokenVerifier(
             @Value("${app.google.client-id:}") String googleClientId,
-            @Value("${app.google.demo-enabled:true}") boolean demoEnabled,
-            ObjectMapper objectMapper) {
+            @Value("${app.google.demo-enabled:true}") boolean demoEnabled) {
         this.googleClientId = googleClientId != null ? googleClientId.trim() : "";
-        this.demoEnabled = demoEnabled;
-        this.objectMapper = objectMapper;
+        this.demoEnabled = demoEnabled && this.googleClientId.isBlank();
+        this.verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), GsonFactory.getDefaultInstance())
+                .setAudience(List.of(this.googleClientId))
+                .build();
     }
 
     public String getGoogleClientId() {
@@ -53,36 +51,27 @@ public class GoogleTokenVerifier {
             return new GoogleIdentity("google-demo-" + cleanEmail, cleanEmail);
         }
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "Configura GOOGLE_CLIENT_ID o utiliza el acceso Google de prueba local.");
+                "Falta la credencial de Google.");
     }
 
     private GoogleIdentity verifyRealIdToken(String idToken) {
-        String url = "https://oauth2.googleapis.com/tokeninfo?id_token="
-                + URLEncoder.encode(idToken, StandardCharsets.UTF_8);
-        try {
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .GET()
-                    .build();
-            HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-            if (res.statusCode() != 200) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "El token de Google no es válido.");
-            }
-            JsonNode node = objectMapper.readTree(res.body());
-            String aud = node.path("aud").asText("");
-            if (!googleClientId.isEmpty() && !googleClientId.equals(aud)) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "El cliente OAuth de Google no coincide.");
-            }
-            String email = node.path("email").asText("").trim().toLowerCase();
-            String sub = node.path("sub").asText("").trim();
-            boolean verified = "true".equalsIgnoreCase(node.path("email_verified").asText("false"));
-            if (email.isEmpty() || sub.isEmpty() || !verified) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Tu cuenta de Google requiere email verificado.");
-            }
-            return new GoogleIdentity(sub, email);
-        } catch (IOException | InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se pudo verificar la cuenta con Google.");
+        if (googleClientId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "El acceso con Google aún no está configurado.");
         }
+        try {
+            var token = verifier.verify(idToken);
+            if (token != null) {
+                var payload = token.getPayload();
+                if (Boolean.TRUE.equals(payload.getEmailVerified()) && payload.getEmail() != null
+                        && !payload.getEmail().isBlank() && payload.getSubject() != null && !payload.getSubject().isBlank()) {
+                    return new GoogleIdentity(payload.getSubject(), payload.getEmail().trim().toLowerCase(Locale.ROOT));
+                }
+            }
+        } catch (IllegalArgumentException | GeneralSecurityException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credencial de Google no válida.");
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se pudo verificar la cuenta de Google. Vuelve a intentarlo.");
+        }
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Google no pudo verificar esta cuenta.");
     }
 }
