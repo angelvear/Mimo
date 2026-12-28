@@ -305,6 +305,7 @@
   }
 
   function clearSession() {
+    chat.stop();
     state.token = null;
     state.user = null;
     state.myPet = null;
@@ -357,6 +358,7 @@
   async function showMainAppView(initialTab = 'feed') {
     hideAllRootViews();
     $('view-app').classList.remove('hidden');
+    chat.start();
     window.scrollTo({ top: 0, behavior: 'auto' });
     await refreshSidebarData();
     await switchTab(initialTab);
@@ -924,7 +926,9 @@
                   <h1 id="profile-heading" tabindex="-1" class="font-display text-[2rem] leading-[1.2] font-medium text-on-surface break-words">${escapeHtml(p.name)}</h1>
                   <p class="text-[0.875rem] text-on-surface-variant truncate">@${escapeHtml(p.handle)}</p>
                 </div>
-                <div class="shrink-0">${actionBtn}</div>
+                <div class="flex flex-wrap gap-2">${actionBtn}
+                  ${p.mine ? '' : `<button class="m3-btn-outlined" type="button" data-message="${p.id}"><span class="material-symbols-rounded ms-sm" aria-hidden="true">chat_bubble</span>Mensaje</button>`}
+                </div>
               </div>
 
               <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-[0.875rem] text-on-surface-variant tabular-nums">
@@ -1633,5 +1637,6 @@
     }
   }
 
+  const chat = createDirectChat(apiFetch, renderAvatarHtml, escapeHtml);
   document.addEventListener('DOMContentLoaded', bootstrap);
 })();
