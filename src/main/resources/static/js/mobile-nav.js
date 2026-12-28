@@ -4,7 +4,8 @@
   const panel = root.querySelector('main');
   const mobile = matchMedia('(max-width: 767.98px)');
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-  const items = [...bar.querySelectorAll('.m3-navbar-item')];
+  // Publicar abre un diálogo y no es un destino del gesto lateral.
+  const items = [...bar.querySelectorAll('.m3-navbar-item:not(.nav-publish)')];
   const index = () => items.findIndex(item => item.classList.contains('is-active'));
   let start, previous = index(), animation;
 

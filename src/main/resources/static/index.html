@@ -703,10 +703,6 @@
         <button type="button" class="dm-icon dm-mobile" data-inbox aria-label="Mensajes">
           <span class="material-symbols-rounded" aria-hidden="true">chat_bubble</span><span class="dm-count" hidden></span>
         </button>
-        <button id="btn-mobile-new-post" aria-label="Publicar" type="button" class="m3-btn-tonal min-h-[40px] px-4 shrink-0 whitespace-nowrap">
-          <span class="material-symbols-rounded ms-sm" aria-hidden="true">add</span>
-          <span>Publicar</span>
-        </button>
         <button type="button" class="account-toggle" aria-label="Menú de cuenta" aria-haspopup="dialog"><span class="material-symbols-rounded" aria-hidden="true">menu</span></button>
       </header>
 
@@ -824,7 +820,7 @@
 
       <!-- M3 Floating Docked Navigation Bar móvil -->
       <div class="md:hidden mobile-nav-dock fixed inset-x-0 bottom-0 z-30 px-4 pointer-events-none flex justify-center">
-        <nav class="mobile-nav-bar pointer-events-auto w-full max-w-[420px] grid grid-cols-4 px-2.5 py-1.5" aria-label="Navegación móvil">
+        <nav class="mobile-nav-bar pointer-events-auto w-full max-w-[420px] grid grid-cols-5 px-2.5 py-1.5" aria-label="Navegación móvil">
           <button data-nav="feed" type="button" class="nav-btn m3-navbar-item">
             <span class="m3-navbar-pill">
               <span class="material-symbols-rounded" aria-hidden="true">home</span>
@@ -836,6 +832,10 @@
               <span class="material-symbols-rounded" aria-hidden="true">favorite</span>
             </span>
             <span>Favoritos</span>
+          </button>
+          <button type="button" id="btn-mobile-new-post" class="m3-navbar-item nav-publish" aria-haspopup="dialog">
+            <span class="m3-navbar-pill"><span class="material-symbols-rounded" aria-hidden="true">add</span></span>
+            <span>Publicar</span>
           </button>
           <a href="/adoptar.html" class="m3-navbar-item"><span class="m3-navbar-pill"><span class="material-symbols-rounded" aria-hidden="true">volunteer_activism</span></span>Adoptar</a>
           <button data-nav="my-profile" type="button" class="nav-btn m3-navbar-item">

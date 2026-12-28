@@ -846,7 +846,20 @@ label[for]:focus-within {
   padding-bottom: max(16px, calc(env(safe-area-inset-bottom) + 10px));
 }
 
+.mobile-nav-bar .nav-publish .m3-navbar-pill {
+  width: 44px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.mobile-nav-bar .m3-navbar-pill { max-width: 100% }
+
+@media (max-width: 359px) {
+  .mobile-nav-bar .m3-navbar-item { font-size: 0.6875rem }
+}
+
 .mobile-nav-bar {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   background-color: var(--md-sys-color-surface-container-high);
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-full);

@@ -1616,6 +1616,7 @@
         const section = new URLSearchParams(location.search).get('section');
         await showMainAppView(['favorites','my-profile'].includes(section) ? section : 'feed');
         if (section) history.replaceState(null, '', '/');
+        if (section === 'publish') openNewPostModal();
       }
     } catch (_) {
       // apiFetch elimina la sesión solo al recibir un 401.

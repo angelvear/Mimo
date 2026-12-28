@@ -82,7 +82,7 @@ dialog{padding:16px}
     z-index:5;pointer-events:none;padding-inline:16px;
   }
   .adoption-page .mobile-nav-bar {
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+    display:grid;gap:0;
     margin:0;padding:6px 10px;width:100%;max-width:420px;pointer-events:auto;
   }
   .card + .actions {
