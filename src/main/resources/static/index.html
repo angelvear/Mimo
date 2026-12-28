@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <script>
+    const tema = new URLSearchParams(location.search).get('tema') || 'ladrillo';
+    if (['terracota', 'arcilla', 'canela', 'ladrillo', 'lavanda', 'oceano'].includes(tema)) {
+      document.documentElement.dataset.paleta = tema;
+    } else if (tema === 'glass') {
+      document.documentElement.classList.add('glass');
+    }
+  </script>
+  <link rel="icon" type="image/svg+xml" href="/brand/icon.svg" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <title>Mimo · Su mundo, tus recuerdos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..500,0..1,0&family=Outfit:wght@500;600&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['var(--md-ref-typeface-plain)'],
+            display: ['var(--md-ref-typeface-brand)']
+          },
+          colors: {
+            primary: 'var(--md-sys-color-primary)',
+            'on-primary': 'var(--md-sys-color-on-primary)',
+            'primary-container': 'var(--md-sys-color-primary-container)',
+            'on-primary-container': 'var(--md-sys-color-on-primary-container)',
+            secondary: 'var(--md-sys-color-secondary)',
+            'on-secondary': 'var(--md-sys-color-on-secondary)',
+            'secondary-container': 'var(--md-sys-color-secondary-container)',
+            'on-secondary-container': 'var(--md-sys-color-on-secondary-container)',
+            tertiary: 'var(--md-sys-color-tertiary)',
+            'on-tertiary': 'var(--md-sys-color-on-tertiary)',
+            'tertiary-container': 'var(--md-sys-color-tertiary-container)',
+            'on-tertiary-container': 'var(--md-sys-color-on-tertiary-container)',
+            error: 'var(--md-sys-color-error)',
+            'on-error': 'var(--md-sys-color-on-error)',
+            'error-container': 'var(--md-sys-color-error-container)',
+            'on-error-container': 'var(--md-sys-color-on-error-container)',
+            like: 'var(--md-sys-color-like)',
+            'on-like-overlay': 'var(--md-sys-color-on-like-overlay)',
+            surface: 'var(--md-sys-color-surface)',
+            'surface-dim': 'var(--md-sys-color-surface-dim)',
+            'surface-container-lowest': 'var(--md-sys-color-surface-container-lowest)',
+            'surface-container-low': 'var(--md-sys-color-surface-container-low)',
+            'surface-container': 'var(--md-sys-color-surface-container)',
+            'surface-container-high': 'var(--md-sys-color-surface-container-high)',
+            'surface-container-highest': 'var(--md-sys-color-surface-container-highest)',
+            'on-surface': 'var(--md-sys-color-on-surface)',
+            'on-surface-variant': 'var(--md-sys-color-on-surface-variant)',
+            outline: 'var(--md-sys-color-outline)',
+            'outline-variant': 'var(--md-sys-color-outline-variant)',
+            'inverse-surface': 'var(--md-sys-color-inverse-surface)',
+            'inverse-on-surface': 'var(--md-sys-color-inverse-on-surface)'
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="min-h-dvh bg-surface text-on-surface selection:bg-primary-container selection:text-on-primary-container">
+
+  <!-- Snackbar M3 -->
+  <div id="toast-container" role="status" aria-live="polite" class="fixed bottom-28 left-1/2 -translate-x-1/2 md:bottom-6 md:left-auto md:right-6 md:translate-x-0 z-50 flex flex-col items-center md:items-end gap-2 pointer-events-none"></div>
+
+  <!-- =========================================================
+       VISTA 0: PRESENTACIÓN PÚBLICA (LANDING PAGE)
+       ========================================================= -->
+  <section id="view-landing" class="hidden min-h-dvh bg-surface">
+    <a href="#landing-main" class="skip-link">Saltar al contenido</a>
+
+    <!-- Barra superior M3 tonal -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant/70">
+      <div class="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-3 min-h-[64px] flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <a href="#view-landing" class="flex items-center gap-2 text-on-surface shrink-0 rounded-full py-1 pe-2">
+          <img class="mimo-logo" src="/brand/mimo.svg" width="104" height="32" alt="Mimo" />
+        </a>
+
+        <nav class="hidden md:flex items-center gap-1" aria-label="Secciones de presentación">
+          <a href="/adoptar.html" class="m3-nav-link">Adoptar</a>
+          <a href="#comunidad" class="m3-nav-link">Comunidad</a>
+          <a href="#favoritos" class="m3-nav-link">Mis favoritos</a>
+          <a href="#acceso" class="m3-nav-link">Cómo funciona</a>
+        </nav>
+
+        <div class="landing-header-actions flex items-center gap-2 shrink-0">
+          <button id="btn-landing-login" type="button" class="m3-btn-outlined min-h-[40px] px-4 whitespace-nowrap">
+            Iniciar sesión
+          </button>
+          <button id="btn-landing-register" type="button" class="m3-btn-filled min-h-[40px] px-5 whitespace-nowrap">
+            Crear cuenta
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="landing-main" tabindex="-1">
+      <!-- 1. Apertura asimétrica -->
+      <section class="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div class="lg:col-span-6 space-y-6">
+            <h1 id="landing-heading" tabindex="-1" class="landing-display-title text-on-surface">
+              Su mundo, tus recuerdos.
+            </h1>
+
+            <p class="text-[1.0625rem] leading-[1.6] text-on-surface-variant max-w-[48ch] text-pretty">
+              En Mimo cada cuenta lleva el nombre, la raza y la historia de tu compañero. Las fotografías aparecen completas, sin recortes, y en Mis favoritos ves solo a quienes eliges seguir en orden cronológico.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <button id="btn-hero-register" type="button" class="m3-btn-filled min-h-[48px] px-7">
+                Crear cuenta
+              </button>
+              <button id="btn-hero-login" type="button" class="m3-btn-outlined min-h-[48px] px-6">
+                Iniciar sesión
+              </button>
+            </div>
+
+            <div class="pt-1">
+              <button id="btn-hero-demo" type="button" class="m3-btn-text is-muted px-0 min-h-[40px] text-start">
+                <span class="material-symbols-rounded ms-sm text-primary" aria-hidden="true">visibility</span>
+                <span id="btn-hero-demo-label">Explorar ahora con la cuenta de prueba de Bruno</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Composición fotográfica asimétrica de la comunidad inicial -->
+          <div class="lg:col-span-6">
+            <div class="grid grid-cols-12 gap-4 items-end">
+              <figure class="col-span-8">
+                <div class="rounded-[24px] overflow-hidden bg-surface-container-low m3-media-frame aspect-square">
+                  <img src="/seed/bruno.jpg" alt="Bruno, Golden Retriever de 3 años sentado en el césped" class="w-full h-full object-cover object-[50%_28%]" />
+                </div>
+                <figcaption class="mt-2.5 px-1 flex flex-wrap items-baseline justify-between gap-2 text-[0.875rem]">
+                  <span class="font-medium text-on-surface">Bruno</span>
+                  <span class="text-[0.8125rem] text-on-surface-variant">Golden Retriever, 3 años</span>
+                </figcaption>
+              </figure>
+
+              <div class="col-span-4 space-y-4">
+                <figure>
+                  <div class="rounded-[16px] overflow-hidden bg-surface-container-low m3-media-frame aspect-square">
+                    <img src="/seed/mishi.jpg" alt="Mishi, gato naranja tumbado junto a una maceta al sol" class="w-full h-full object-cover object-[62%_50%]" />
+                  </div>
+                  <figcaption class="mt-1.5 px-0.5 text-[0.8125rem] font-medium text-on-surface">Mishi</figcaption>
+                </figure>
+                <figure>
+                  <div class="rounded-[16px] overflow-hidden bg-surface-container-low m3-media-frame aspect-square">
+                    <img src="/seed/kiwi.jpg" alt="Kiwi, cotorra de mejillas verdes junto a una taza de café" class="w-full h-full object-cover object-[60%_45%]" />
+                  </div>
+                  <figcaption class="mt-1.5 px-0.5 text-[0.8125rem] font-medium text-on-surface">Kiwi</figcaption>
+                </figure>
+              </div>
+            </div>
+            <p class="mt-5 text-[0.8125rem] text-on-surface-variant">
+              Fotografías reales de los perfiles de demostración incluidos en Mimo.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Selector interactivo de perfiles reales -->
+      <section id="comunidad" class="bg-surface-container-low py-16 sm:py-24">
+        <div class="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div class="space-y-2.5 max-w-[56ch]">
+              <h2 class="landing-section-title text-on-surface">
+                La cuenta lleva el nombre de tu mascota
+              </h2>
+              <p class="text-[0.9375rem] leading-[1.55] text-on-surface-variant text-pretty">
+                Cada perfil reúne su especie, raza, edad e historia personal junto a sus fotos. Selecciona un perfil de ejemplo para ver cómo aparece en la aplicación.
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1" role="tablist" aria-label="Elegir perfil de demostración">
+              <button type="button" role="tab" aria-selected="true" data-landing-pet="bruno" class="m3-chip is-selected">
+                <img src="/seed/bruno.jpg" alt="" class="w-7 h-7 rounded-full object-cover shrink-0 m3-media-frame" />
+                <span>Bruno</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-landing-pet="mishi" class="m3-chip">
+                <img src="/seed/mishi.jpg" alt="" class="w-7 h-7 rounded-full object-cover shrink-0 m3-media-frame" />
+                <span>Mishi</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-landing-pet="copito" class="m3-chip">
+                <img src="/seed/copito.jpg" alt="" class="w-7 h-7 rounded-full object-cover shrink-0 m3-media-frame" />
+                <span>Copito</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-landing-pet="kiwi" class="m3-chip">
+                <img src="/seed/kiwi.jpg" alt="" class="w-7 h-7 rounded-full object-cover shrink-0 m3-media-frame" />
+                <span>Kiwi</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Vista previa interactiva (actualizada por JS desde DemoDataSeeder) -->
+          <div id="landing-pet-preview" role="tabpanel" aria-live="polite" class="m3-photo-card bg-surface-container-lowest">
+            <div class="grid grid-cols-1 md:grid-cols-12">
+              <div class="md:col-span-6 bg-surface-container-low flex items-center justify-center p-4 sm:p-6">
+                <img id="landing-preview-img" src="/seed/bruno.jpg" alt="Foto de Bruno, Golden Retriever" class="w-full max-w-[440px] h-auto object-contain rounded-[12px] m3-media-frame" />
+              </div>
+
+              <div class="md:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
+                <div class="space-y-5">
+                  <div class="flex items-center gap-3.5">
+                    <img id="landing-preview-avatar" src="/seed/bruno.jpg" alt="" class="w-12 h-12 rounded-full object-cover shrink-0 m3-media-frame" />
+                    <div class="min-w-0">
+                      <h3 id="landing-preview-name" class="font-display text-[1.5rem] leading-[1.2] font-medium text-on-surface">Bruno</h3>
+                      <p id="landing-preview-handle" class="text-[0.875rem] text-on-surface-variant truncate">@bruno_golden</p>
+                    </div>
+                  </div>
+
+                  <p id="landing-preview-meta" class="text-[0.875rem] font-medium text-primary">
+                    Perro, Golden Retriever, 3 años
+                  </p>
+
+                  <p id="landing-preview-story" class="text-[0.9375rem] leading-[1.6] text-on-surface-variant max-w-[52ch] text-pretty">
+                    Adoptado de cachorro en Asturias. Experto en robar calcetines y buscar piñas en el parque todas las mañanas.
+                  </p>
+
+                  <div class="pt-4 border-t border-outline-variant/80 space-y-2.5">
+                    <p id="landing-preview-caption" class="text-[0.9375rem] leading-[1.5] text-on-surface max-w-[52ch] text-pretty">
+                      Tarde perfecta de carreras por el césped. Hoy batió su récord trayendo la pelota 14 veces seguidas.
+                    </p>
+                    <p class="text-[0.875rem] leading-[1.5] text-on-surface-variant">
+                      <strong id="landing-preview-comment-author" class="font-medium text-on-surface">Mishi</strong>
+                      <span id="landing-preview-comment-text" class="ms-1">Ese collar azul te queda genial, Bruno.</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <span class="text-[0.8125rem] text-on-surface-variant">Vista previa de ejemplo</span>
+                  <button id="btn-preview-register" type="button" class="m3-btn-tonal min-h-[40px] px-5">
+                    Crear perfil de mi mascota
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Cambio de escala: Fotos completas y Mis favoritos -->
+      <section id="favoritos" class="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          <div class="lg:col-span-5 space-y-5">
+            <h2 class="landing-section-title text-on-surface">
+              Fotos completas y Mis favoritos sin ruido
+            </h2>
+            <p class="text-[0.9375rem] leading-[1.6] text-on-surface-variant max-w-[46ch] text-pretty">
+              Todas las imágenes se redimensionan manteniendo su proporción original para que no pierdas encuadres verticales ni horizontales. Y cuando sigues a una cuenta, sus publicaciones pasan directamente a la pestaña Mis favoritos en orden cronológico.
+            </p>
+
+            <div class="pt-2 space-y-3">
+              <div class="m3-segmented" role="tablist" aria-label="Probar vista de Inicio y Mis favoritos">
+                <button id="landing-seg-all" type="button" role="tab" aria-selected="true" class="m3-segment-btn is-active">
+                  <span class="segment-check material-symbols-rounded ms-sm" aria-hidden="true">check</span>
+                  <span>Todos</span>
+                </button>
+                <button id="landing-seg-fav" type="button" role="tab" aria-selected="false" class="m3-segment-btn">
+                  <span class="segment-check material-symbols-rounded ms-sm" aria-hidden="true">check</span>
+                  <span>Mis favoritos</span>
+                </button>
+              </div>
+              <p id="landing-seg-summary" class="text-[0.875rem] leading-[1.5] text-on-surface-variant max-w-[44ch]">
+                Mostrando las 4 cuentas de ejemplo publicadas en orden cronológico.
+              </p>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div id="landing-feed-demo-grid" class="grid grid-cols-2 gap-4 sm:gap-5">
+              <figure data-demo-pet="kiwi" class="m3-photo-card">
+                <div class="bg-surface-container-low aspect-square overflow-hidden">
+                  <img src="/seed/kiwi.jpg" alt="Kiwi junto a una taza de café" class="w-full h-full object-contain" />
+                </div>
+                <figcaption class="px-3.5 py-2.5 flex items-baseline justify-between gap-2 text-[0.875rem]">
+                  <span class="font-medium text-on-surface">Kiwi</span>
+                  <span class="text-[0.75rem] text-on-surface-variant">Comunidad</span>
+                </figcaption>
+              </figure>
+
+              <figure data-demo-pet="copito" class="m3-photo-card">
+                <div class="bg-surface-container-low aspect-square overflow-hidden">
+                  <img src="/seed/copito.jpg" alt="Copito comiendo zanahoria" class="w-full h-full object-contain" />
+                </div>
+                <figcaption class="px-3.5 py-2.5 flex items-baseline justify-between gap-2 text-[0.875rem]">
+                  <span class="font-medium text-on-surface">Copito</span>
+                  <span class="text-[0.75rem] text-on-surface-variant">Comunidad</span>
+                </figcaption>
+              </figure>
+
+              <figure data-demo-pet="mishi" class="m3-photo-card">
+                <div class="bg-surface-container-low aspect-square overflow-hidden">
+                  <img src="/seed/mishi.jpg" alt="Mishi al sol en la ventana" class="w-full h-full object-contain" />
+                </div>
+                <figcaption class="px-3.5 py-2.5 flex items-baseline justify-between gap-2 text-[0.875rem]">
+                  <span class="font-medium text-on-surface">Mishi</span>
+                  <span class="text-[0.75rem] font-medium text-primary">Siguiendo</span>
+                </figcaption>
+              </figure>
+
+              <figure data-demo-pet="bruno" class="m3-photo-card">
+                <div class="bg-surface-container-low aspect-square overflow-hidden">
+                  <img src="/seed/bruno.jpg" alt="Bruno sentado en el parque" class="w-full h-full object-contain" />
+                </div>
+                <figcaption class="px-3.5 py-2.5 flex items-baseline justify-between gap-2 text-[0.875rem]">
+                  <span class="font-medium text-on-surface">Bruno</span>
+                  <span class="text-[0.75rem] font-medium text-primary">Siguiendo</span>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Acceso y preparación móvil (layout editorial limpio, sin trio de tarjetas) -->
+      <section id="acceso" class="border-t border-outline-variant/70 max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          <div class="lg:col-span-6 space-y-8">
+            <h2 class="landing-section-title text-on-surface">
+              Pensada para entrar hoy y seguir desde el móvil
+            </h2>
+
+            <div class="space-y-6 divide-y divide-outline-variant/80">
+              <div class="space-y-2">
+                <h3 class="font-display text-[1.25rem] leading-[1.3] font-medium text-on-surface">
+                  Acceso con Google o correo
+                </h3>
+                <p class="text-[0.9375rem] leading-[1.6] text-on-surface-variant max-w-[52ch] text-pretty">
+                  Entra con tu cuenta de Google o regístrate con un correo electrónico. En el primer paso completas los datos básicos de tu mascota y puedes editar su ficha en cualquier momento.
+                </p>
+              </div>
+
+              <div class="pt-6 space-y-2">
+                <h3 class="font-display text-[1.25rem] leading-[1.3] font-medium text-on-surface">
+                  Navegación adaptada a escritorio y teléfono
+                </h3>
+                <p class="text-[0.9375rem] leading-[1.6] text-on-surface-variant max-w-[52ch] text-pretty">
+                  En pantallas amplias cuenta con un menú lateral claro. En el teléfono pasa a una barra flotante inferior con Inicio, Favoritos y Mi mascota para usarla cómodamente con una mano.
+                </p>
+              </div>
+
+              <div class="pt-6 space-y-2">
+                <h3 class="font-display text-[1.25rem] leading-[1.3] font-medium text-on-surface">
+                  Me gusta, comentarios y perfiles propios
+                </h3>
+                <p class="text-[0.9375rem] leading-[1.6] text-on-surface-variant max-w-[52ch] text-pretty">
+                  Marca tus fotos favoritas con un toque o doble toque, conversa en los comentarios y elimina tus propias publicaciones cuando lo necesites con confirmación previa.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 grid grid-cols-12 gap-4 items-start pt-2 lg:pt-12">
+            <figure class="col-span-7">
+              <div class="rounded-[20px] overflow-hidden bg-surface-container-low m3-media-frame aspect-square">
+                <img src="/seed/copito.jpg" alt="Copito, conejo Belier Holandés comiendo zanahoria sobre la alfombra" class="w-full h-full object-cover object-center" />
+              </div>
+              <figcaption class="mt-2 px-1 text-[0.8125rem] text-on-surface-variant">
+                Copito, Belier Holandés, 8 meses
+              </figcaption>
+            </figure>
+            <figure class="col-span-5 pt-10">
+              <div class="rounded-[20px] overflow-hidden bg-surface-container-low m3-media-frame aspect-square">
+                <img src="/seed/kiwi.jpg" alt="Kiwi, cotorra de mejillas verdes junto a una taza en un escritorio" class="w-full h-full object-cover object-[60%_45%]" />
+              </div>
+              <figcaption class="mt-2 px-1 text-[0.8125rem] text-on-surface-variant">
+                Kiwi, Cotorra, 4 años
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Cierre con llamada clara a Registro o Inicio de sesión -->
+      <section class="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
+        <div class="bg-secondary-container text-on-secondary-container rounded-[28px] px-6 py-10 sm:px-12 sm:py-14 flex flex-col md:flex-row md:items-center justify-between gap-8">
+          <div class="space-y-2 max-w-[48ch]">
+            <h2 class="landing-section-title text-on-secondary-container">
+              Abre el álbum de tu mascota.
+            </h2>
+            <p class="text-[0.9375rem] leading-[1.55] text-on-secondary-container text-pretty">
+              Crea una cuenta nueva para completar su ficha o inicia sesión si ya tienes un perfil en Mimo.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <button id="btn-footer-register" type="button" class="m3-btn-filled min-h-[48px] px-7">
+              Crear cuenta
+            </button>
+            <button id="btn-footer-login" type="button" class="m3-btn-outlined min-h-[48px] px-6">
+              Iniciar sesión
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Pie de página sobrio -->
+    <footer class="border-t border-outline-variant/70 bg-surface-container-low">
+      <div class="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 text-on-surface">
+            <img class="mimo-logo" src="/brand/mimo.svg" width="104" height="32" alt="Mimo" />
+          </div>
+          <p class="text-[0.8125rem] text-on-surface-variant">Álbum y comunidad de fotografías de mascotas.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.875rem]">
+          <a href="/adoptar.html" class="m3-nav-link">Adoptar</a>
+          <a href="#comunidad" class="text-on-surface-variant hover:text-on-surface underline-offset-4 hover:underline">Comunidad</a>
+          <a href="#favoritos" class="text-on-surface-variant hover:text-on-surface underline-offset-4 hover:underline">Mis favoritos</a>
+          <button id="btn-footer-text-login" type="button" class="m3-btn-text min-h-[40px] px-2">Iniciar sesión</button>
+          <button id="btn-footer-text-register" type="button" class="m3-btn-text min-h-[40px] px-2">Crear cuenta</button>
+        </div>
+      </div>
+    </footer>
+  </section>
+
+  <!-- =========================================================
+       VISTA 1: AUTENTICACIÓN (LOGIN / REGISTRO + GOOGLE)
+       ========================================================= -->
+  <section id="view-auth" class="hidden">
+    <div class="min-h-dvh grid grid-cols-1 lg:grid-cols-12">
+
+      <!-- Galería tonal izquierda (4 mascotas reales de la comunidad) -->
+      <div class="order-2 lg:order-1 lg:col-span-7 bg-surface-container-low px-6 py-12 sm:px-12 lg:px-16 flex flex-col justify-center gap-8">
+        <div class="max-w-[560px] w-full mx-auto grid grid-cols-2 gap-4 sm:gap-6 items-start">
+          <div class="space-y-6">
+            <figure>
+              <div class="rounded-[16px] overflow-hidden bg-surface-container m3-media-frame aspect-[4/5]">
+                <img src="/seed/bruno.jpg" alt="Bruno, Golden Retriever sentado en el césped" class="w-full h-full object-cover object-[50%_28%]" />
+              </div>
+              <figcaption class="mt-2 px-1 flex items-baseline justify-between gap-2 text-[0.875rem]">
+                <span class="font-medium text-on-surface">Bruno</span>
+                <span class="text-[0.75rem] text-on-surface-variant truncate">Golden Retriever</span>
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="rounded-[16px] overflow-hidden bg-surface-container m3-media-frame aspect-square">
+                <img src="/seed/copito.jpg" alt="Copito, conejo Belier Holandés comiendo zanahoria" class="w-full h-full object-cover object-center" />
+              </div>
+              <figcaption class="mt-2 px-1 flex items-baseline justify-between gap-2 text-[0.875rem]">
+                <span class="font-medium text-on-surface">Copito</span>
+                <span class="text-[0.75rem] text-on-surface-variant truncate">Belier Holandés</span>
+              </figcaption>
+            </figure>
+          </div>
+
+          <div class="space-y-6 pt-8 sm:pt-12">
+            <figure>
+              <div class="rounded-[16px] overflow-hidden bg-surface-container m3-media-frame aspect-square">
+                <img src="/seed/kiwi.jpg" alt="Kiwi, cotorra de mejillas verdes junto a una taza de café" class="w-full h-full object-cover object-[60%_45%]" />
+              </div>
+              <figcaption class="mt-2 px-1 flex items-baseline justify-between gap-2 text-[0.875rem]">
+                <span class="font-medium text-on-surface">Kiwi</span>
+                <span class="text-[0.75rem] text-on-surface-variant truncate">Cotorra</span>
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="rounded-[16px] overflow-hidden bg-surface-container m3-media-frame aspect-[4/5]">
+                <img src="/seed/mishi.jpg" alt="Mishi, gato naranja tumbado al sol junto a la ventana" class="w-full h-full object-cover object-[62%_50%]" />
+              </div>
+              <figcaption class="mt-2 px-1 flex items-baseline justify-between gap-2 text-[0.875rem]">
+                <span class="font-medium text-on-surface">Mishi</span>
+                <span class="text-[0.75rem] text-on-surface-variant truncate">Común Europeo</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <p class="max-w-[560px] w-full mx-auto text-[0.75rem] text-on-surface-variant px-1">
+          Perfiles iniciales de la comunidad Mimo.
+        </p>
+      </div>
+
+      <!-- Panel derecho de acceso -->
+      <div class="order-1 lg:order-2 lg:col-span-5 bg-surface px-6 py-8 sm:px-12 flex flex-col justify-center">
+        <div class="w-full max-w-[380px] mx-auto">
+
+          <div class="mb-6 -ms-3">
+            <button id="btn-back-to-landing" type="button" class="m3-btn-text is-muted">
+              <span class="material-symbols-rounded ms-sm" aria-hidden="true">arrow_back</span>
+              <span>Volver al inicio</span>
+            </button>
+          </div>
+
+          <!-- Marca -->
+          <div class="flex items-center gap-2.5 text-on-surface mb-6">
+            <img class="mimo-logo" src="/brand/mimo.svg" width="104" height="32" alt="Mimo" />
+          </div>
+
+          <div class="space-y-2 mb-6">
+            <h1 id="auth-heading" tabindex="-1" class="font-display text-[2rem] leading-[1.2] font-medium text-on-surface text-balance">
+              Su mundo, tus recuerdos.
+            </h1>
+            <p class="text-[0.875rem] leading-[1.45] text-on-surface-variant text-pretty">
+              Comparte sus fotos, sigue a otras cuentas y guarda tus favoritas en un solo lugar.
+            </p>
+          </div>
+
+          <!-- M3 Primary Tabs -->
+          <div class="grid grid-cols-2 border-b border-outline-variant mb-6" role="tablist" aria-label="Modo de acceso">
+            <button id="tab-auth-login" type="button" role="tab" aria-selected="true" class="m3-tab is-active">
+              Iniciar sesión
+            </button>
+            <button id="tab-auth-register" type="button" role="tab" aria-selected="false" class="m3-tab">
+              Crear cuenta
+            </button>
+          </div>
+
+          <!-- Botón Google -->
+          <div class="space-y-3">
+            <div id="google-real-container" class="hidden justify-center"></div>
+
+            <button id="btn-google-demo" type="button" class="m3-btn-outlined w-full min-h-[44px]">
+              <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.54-5.17 3.54-8.97z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+              </svg>
+              <span>Continuar con Google</span>
+            </button>
+
+            <div id="google-demo-box" class="hidden bg-surface-container-high rounded-[12px] p-4 space-y-3">
+              <label for="input-google-demo-email" class="block text-[0.75rem] leading-[1.4] text-on-surface-variant">
+                Modo local: introduce un correo de Google para entrar o registrarte.
+              </label>
+              <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                <input id="input-google-demo-email" name="googleDemoEmail" type="email" autocomplete="email" placeholder="nombre@gmail.com" class="m3-field bg-surface-container-lowest flex-1 min-w-0 px-3 py-2.5" />
+                <button id="btn-google-demo-submit" type="button" class="m3-btn-tonal px-4 min-h-[44px] shrink-0">
+                  Entrar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative my-6">
+            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-outline-variant"></div></div>
+            <div class="relative flex justify-center text-[0.75rem]"><span class="bg-surface px-3 text-on-surface-variant">o con tu correo</span></div>
+          </div>
+
+          <!-- Formulario Email + Contraseña -->
+          <form id="form-auth" class="space-y-4">
+            <div>
+              <label for="auth-email" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">Correo electrónico</label>
+              <input id="auth-email" name="email" type="email" required autocomplete="email" placeholder="nombre@correo.com" class="m3-field w-full px-3.5 py-3" />
+            </div>
+
+            <div>
+              <label for="auth-password" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">Contraseña</label>
+              <input id="auth-password" name="password" type="password" required minlength="6" autocomplete="current-password" aria-describedby="auth-password-hint" class="m3-field w-full px-3.5 py-3" />
+              <p id="auth-password-hint" class="mt-1 text-[0.75rem] text-on-surface-variant">Usa al menos 6 caracteres.</p>
+            </div>
+
+            <div id="auth-error" role="alert" class="hidden m3-error-banner px-3.5 py-2.5"></div>
+
+            <button id="btn-auth-submit" type="submit" class="m3-btn-filled w-full">
+              Iniciar sesión
+            </button>
+          </form>
+
+          <div class="mt-6 pt-4 border-t border-outline-variant flex items-center justify-between gap-2 text-[0.875rem]">
+            <span class="text-on-surface-variant">Cuenta de prueba</span>
+            <button id="btn-quick-bruno" type="button" class="m3-btn-text px-3">
+              Entrar como Bruno
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VISTA 2: ONBOARDING (PERFIL INICIAL DE LA MASCOTA)
+       ========================================================= -->
+  <section id="view-onboarding" class="hidden">
+    <div class="min-h-dvh bg-surface flex flex-col">
+      <header class="w-full h-16 bg-surface border-b border-outline-variant px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2 text-on-surface">
+          <img class="mimo-logo" src="/brand/mimo.svg" width="104" height="32" alt="Mimo" />
+        </div>
+        <button id="btn-onboarding-logout" type="button" class="m3-btn-text is-muted shrink-0 whitespace-nowrap">
+          <span class="material-symbols-rounded ms-sm" aria-hidden="true">logout</span>
+          <span>Cerrar sesión</span>
+        </button>
+      </header>
+
+      <div class="flex-1 flex items-center justify-center px-4 sm:px-6 py-10 sm:py-16">
+        <div class="w-full max-w-[580px]">
+          <div class="space-y-2 pb-6 border-b border-outline-variant">
+            <a href="/adoptar.html" class="m3-btn-tonal mb-4">Buscar en adopción sin crear una mascota</a>
+            <h1 id="onboarding-heading" tabindex="-1" class="font-display text-[2rem] leading-[1.2] font-medium text-on-surface">
+              Presenta a tu mascota
+            </h1>
+            <p class="text-[0.875rem] leading-[1.45] text-on-surface-variant text-pretty">
+              Completa su ficha para crear su perfil en el álbum. Podrás editarla cuando quieras.
+            </p>
+          </div>
+
+          <form id="form-onboarding" class="mt-8 space-y-6">
+            <!-- Selector de foto tonal M3 -->
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-5">
+              <label for="onboarding-avatar" class="cursor-pointer shrink-0 rounded-full">
+                <div id="onboarding-avatar-preview" class="w-20 h-20 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center overflow-hidden">
+                  <span class="material-symbols-rounded ms-lg" aria-hidden="true">add_a_photo</span>
+                </div>
+                <input id="onboarding-avatar" name="avatar" type="file" accept="image/*" class="sr-only" />
+              </label>
+              <div class="space-y-1">
+                <label for="onboarding-avatar" class="m3-btn-outlined cursor-pointer min-h-[40px] px-4">
+                  <span>Subir foto de perfil</span>
+                </label>
+                <p class="text-[0.75rem] text-on-surface-variant px-1">Opcional ahora. JPG, PNG o WebP.</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div>
+                <label for="onboarding-name" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">Nombre</label>
+                <input id="onboarding-name" name="name" type="text" required maxlength="80" placeholder="Luna, Bruno, Mishi…" class="m3-field w-full px-3.5 py-3" />
+              </div>
+
+              <div>
+                <label for="onboarding-type" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">Tipo de animal</label>
+                <select id="onboarding-type" name="animalType" required class="m3-field m3-select w-full px-3.5 py-3 bg-surface">
+                  <option value="Perro">Perro</option>
+                  <option value="Gato">Gato</option>
+                  <option value="Conejo">Conejo</option>
+                  <option value="Ave">Ave</option>
+                  <option value="Hámster">Hámster</option>
+                  <option value="Reptil">Reptil</option>
+                  <option value="Otro">Otro</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="onboarding-breed" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">Raza</label>
+                <input id="onboarding-breed" name="breed" type="text" required maxlength="100" placeholder="Mestizo, Border Collie, Siamés…" class="m3-field w-full px-3.5 py-3" />
+              </div>
+
+              <div>
+                <label for="onboarding-age-num" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">Edad</label>
+                <div class="flex gap-2">
+                  <input id="onboarding-age-num" name="ageNumber" type="number" inputmode="numeric" min="0" max="60" required placeholder="2" class="m3-field w-24 px-3.5 py-3 tabular-nums" />
+                  <select id="onboarding-age-unit" name="ageUnit" aria-label="Unidad de edad" class="m3-field m3-select flex-1 min-w-0 px-3.5 py-3 bg-surface">
+                    <option value="años">años</option>
+                    <option value="meses">meses</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label for="onboarding-story" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">
+                Su historia (opcional)
+              </label>
+              <textarea id="onboarding-story" name="story" rows="3" maxlength="800" placeholder="Cómo llegó a casa, qué le gusta hacer o alguna costumbre curiosa." class="m3-field w-full px-3.5 py-3 resize-y"></textarea>
+            </div>
+
+            <div id="onboarding-error" role="alert" class="hidden m3-error-banner px-3.5 py-2.5"></div>
+
+            <div class="pt-2 flex justify-end">
+              <button id="btn-onboarding-submit" type="submit" class="m3-btn-filled w-full sm:w-auto min-h-[48px] px-7">
+                Guardar y entrar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VISTA 3: APLICACIÓN PRINCIPAL (MATERIAL DESIGN 3)
+       ========================================================= -->
+  <div id="view-app" class="hidden">
+    <a href="#main-content" class="skip-link">Saltar al contenido</a>
+
+    <div class="min-h-dvh bg-surface md:flex">
+
+      <!-- Top App Bar móvil (M3 tonal, sin blur ni sombra) -->
+      <header class="md:hidden sticky top-0 z-30 h-16 bg-surface-container px-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-on-surface min-w-0">
+          <img class="mimo-logo" src="/brand/mimo.svg" width="104" height="32" alt="Mimo" />
+        </div>
+        <button id="btn-mobile-new-post" type="button" class="m3-btn-tonal min-h-[40px] px-4 shrink-0 whitespace-nowrap">
+          <span class="material-symbols-rounded ms-sm" aria-hidden="true">add</span>
+          <span>Publicar</span>
+        </button>
+      </header>
+
+      <!-- Navigation Drawer / Rail izquierdo (Escritorio / Tablet) -->
+      <aside class="hidden md:block md:w-[232px] lg:w-[272px] shrink-0 bg-surface-container-low">
+        <div class="sticky top-0 md-h-dvh flex flex-col justify-between px-4 py-6">
+          <div class="space-y-6">
+            <button id="btn-brand-home" type="button" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-on-surface text-start">
+              <img class="mimo-logo" src="/brand/mimo.svg" width="104" height="32" alt="Mimo" />
+            </button>
+
+            <!-- Único Extended FAB M3 de la vista -->
+            <div>
+              <button id="btn-desktop-new-post" type="button" class="m3-fab">
+                <span class="material-symbols-rounded" aria-hidden="true">add</span>
+                <span>Publicar foto</span>
+              </button>
+            </div>
+
+            <nav class="space-y-1" aria-label="Navegación principal">
+              <button data-nav="feed" type="button" class="nav-btn m3-drawer-item">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="material-symbols-rounded" aria-hidden="true">home</span>
+                  <span class="truncate">Inicio</span>
+                </span>
+              </button>
+
+              <button data-nav="favorites" type="button" class="nav-btn m3-drawer-item">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="material-symbols-rounded" aria-hidden="true">favorite</span>
+                  <span class="truncate">Mis favoritos</span>
+                </span>
+                <span id="nav-favorites-badge" class="text-[0.75rem] font-medium tabular-nums pe-1">0</span>
+              </button>
+
+              <a href="/adoptar.html" class="m3-drawer-item"><span class="flex items-center gap-3"><span class="material-symbols-rounded" aria-hidden="true">volunteer_activism</span>Adoptar</span></a>
+              <button data-nav="my-profile" type="button" class="nav-btn m3-drawer-item">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="material-symbols-rounded" aria-hidden="true">person</span>
+                  <span class="truncate">Mi mascota</span>
+                </span>
+              </button>
+            </nav>
+          </div>
+
+          <div class="pt-4 border-t border-outline-variant">
+            <button id="btn-sidebar-logout" type="button" class="m3-btn-text is-muted w-full justify-start px-4">
+              <span class="material-symbols-rounded ms-md" aria-hidden="true">logout</span>
+              <span>Cerrar sesión</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Área central + rail derecho -->
+      <div class="flex-1 min-w-0 flex justify-center">
+        <div class="w-full max-w-[980px] flex justify-center lg:justify-between gap-8 xl:gap-12 px-4 sm:px-6 lg:px-8 pt-4 md:pt-8 pb-32 md:pb-16">
+
+          <!-- Columna central (Feed / Mis favoritos / Perfil) -->
+          <main id="main-content" tabindex="-1" class="w-full max-w-[560px] min-w-0">
+
+            <!-- Cabecera contextual con M3 Segmented Button -->
+            <div id="feed-header-box" class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-2">
+              <div class="min-w-0">
+                <h1 id="feed-title" tabindex="-1" class="font-display text-[1.75rem] leading-[1.25] font-medium text-on-surface">Inicio</h1>
+                <p id="feed-subtitle" class="sr-only">Últimas fotos publicadas por todas las mascotas</p>
+              </div>
+              <div class="m3-segmented shrink-0 max-w-full" role="tablist" aria-label="Filtrar publicaciones">
+                <button id="pill-tab-feed" type="button" role="tab" aria-selected="true" class="m3-segment-btn is-active">
+                  <span class="segment-check material-symbols-rounded ms-sm" aria-hidden="true">check</span>
+                  <span>Todos</span>
+                </button>
+                <button id="pill-tab-favorites" type="button" role="tab" aria-selected="false" class="m3-segment-btn">
+                  <span class="segment-check material-symbols-rounded ms-sm" aria-hidden="true">check</span>
+                  <span>Mis favoritos</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tira M3 Filter Chips (visible en Mis favoritos) -->
+            <div id="favorites-strip-container" class="hidden pb-4 mb-2 border-b border-outline-variant">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-[0.75rem] font-medium text-on-surface-variant">Cuentas que sigues</span>
+                <button id="btn-clear-fav-filter" type="button" class="hidden m3-btn-text min-h-[36px] px-2 text-[0.75rem] whitespace-nowrap">
+                  Ver todas
+                </button>
+              </div>
+              <div id="favorites-pets-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1"></div>
+            </div>
+
+            <!-- Vista de perfil de una mascota -->
+            <section id="profile-section" class="hidden"></section>
+
+            <!-- Flujo de publicaciones (M3 Outlined Photo Cards) -->
+            <section id="posts-stream" class="space-y-6"></section>
+          </main>
+
+          <!-- Rail derecho (M3 ListItems directamente sobre surface, sin cajas card) -->
+          <aside class="hidden lg:block w-[264px] xl:w-[280px] shrink-0">
+            <div class="sticky top-8 space-y-6 pt-2">
+              <div id="sidebar-my-pet" class="pb-6 border-b border-outline-variant"></div>
+
+              <div class="space-y-2">
+                <h2 class="text-[0.875rem] font-medium text-on-surface-variant px-2">Para descubrir</h2>
+                <div id="sidebar-discover-list" class="divide-y divide-outline-variant/40"></div>
+              </div>
+            </div>
+          </aside>
+
+        </div>
+      </div>
+
+      <!-- M3 Floating Docked Navigation Bar móvil -->
+      <div class="md:hidden mobile-nav-dock fixed inset-x-0 bottom-0 z-30 px-4 pointer-events-none flex justify-center">
+        <nav class="mobile-nav-bar pointer-events-auto w-full max-w-[420px] grid grid-cols-4 px-2.5 py-1.5" aria-label="Navegación móvil">
+          <button data-nav="feed" type="button" class="nav-btn m3-navbar-item">
+            <span class="m3-navbar-pill">
+              <span class="material-symbols-rounded" aria-hidden="true">home</span>
+            </span>
+            <span>Inicio</span>
+          </button>
+          <button data-nav="favorites" type="button" class="nav-btn m3-navbar-item">
+            <span class="m3-navbar-pill">
+              <span class="material-symbols-rounded" aria-hidden="true">favorite</span>
+            </span>
+            <span>Favoritos</span>
+          </button>
+          <a href="/adoptar.html" class="m3-navbar-item"><span class="m3-navbar-pill"><span class="material-symbols-rounded" aria-hidden="true">volunteer_activism</span></span>Adoptar</a>
+          <button data-nav="my-profile" type="button" class="nav-btn m3-navbar-item">
+            <span class="m3-navbar-pill">
+              <span class="material-symbols-rounded" aria-hidden="true">person</span>
+            </span>
+            <span>Perfil</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       DIÁLOGO M3: PUBLICAR NUEVO POST (28px, sin blur)
+       ========================================================= -->
+  <div id="modal-new-post" role="dialog" aria-modal="true" aria-labelledby="modal-new-post-title" class="hidden fixed inset-0 z-40 m3-scrim flex items-center justify-center p-4">
+    <div class="m3-dialog w-full max-w-[460px] max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 px-6 pt-6 pb-4">
+        <h2 id="modal-new-post-title" class="font-display text-[1.5rem] leading-[1.3] font-medium text-on-surface">Nueva foto</h2>
+        <button id="btn-close-new-post" type="button" aria-label="Cerrar diálogo" class="m3-icon-btn -me-2">
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form id="form-new-post" class="px-6 pb-6 space-y-5">
+        <label for="post-image-input" class="block cursor-pointer rounded-[16px]">
+          <div id="post-image-dropzone" class="border border-dashed border-outline rounded-[16px] p-3 text-center transition-colors bg-surface-container-low overflow-hidden">
+            <img id="post-image-preview" src="" alt="Previsualización de la foto" class="hidden max-w-full max-h-80 w-auto h-auto object-contain rounded-[8px] mx-auto m3-media-frame" />
+            <div id="post-image-placeholder" class="space-y-2 py-8">
+              <span class="material-symbols-rounded ms-lg text-primary" aria-hidden="true">add_a_photo</span>
+              <p class="text-[0.875rem] font-medium text-on-surface">Elegir una fotografía</p>
+              <p class="text-[0.75rem] text-on-surface-variant">JPG, PNG o WebP hasta 10 MB</p>
+            </div>
+          </div>
+          <input id="post-image-input" name="image" type="file" accept="image/*" required class="sr-only" />
+        </label>
+
+        <div>
+          <label for="post-caption-input" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">Pie de foto</label>
+          <textarea id="post-caption-input" name="caption" rows="3" maxlength="1000" placeholder="Paseo por el parque al atardecer…" class="m3-field bg-surface-container-lowest w-full px-3.5 py-3 resize-y"></textarea>
+        </div>
+
+        <div id="new-post-error" role="alert" class="hidden m3-error-banner px-3.5 py-2.5"></div>
+
+        <div class="flex flex-wrap justify-end gap-2 pt-1">
+          <button id="btn-cancel-new-post" type="button" class="m3-btn-text is-muted">
+            Cancelar
+          </button>
+          <button id="btn-submit-new-post" type="submit" class="m3-btn-filled">
+            Publicar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       DIÁLOGO M3: EDITAR PERFIL DE MI MASCOTA (28px, sin blur)
+       ========================================================= -->
+  <div id="modal-edit-pet" role="dialog" aria-modal="true" aria-labelledby="modal-edit-pet-title" class="hidden fixed inset-0 z-40 m3-scrim flex items-center justify-center p-4">
+    <div class="m3-dialog w-full max-w-[520px] max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 px-6 pt-6 pb-4">
+        <h2 id="modal-edit-pet-title" class="font-display text-[1.5rem] leading-[1.3] font-medium text-on-surface">Editar perfil</h2>
+        <button id="btn-close-edit-pet" type="button" aria-label="Cerrar diálogo" class="m3-icon-btn -me-2">
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form id="form-edit-pet" class="px-6 pb-6 space-y-5">
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-4">
+          <div id="edit-pet-avatar-preview" class="w-16 h-16 rounded-full m3-avatar-fallback flex items-center justify-center font-medium text-xl overflow-hidden shrink-0"></div>
+          <div class="space-y-1">
+            <label for="edit-pet-avatar" class="m3-btn-outlined cursor-pointer min-h-[40px] px-4">
+              <span>Cambiar foto de perfil</span>
+              <input id="edit-pet-avatar" name="avatar" type="file" accept="image/*" class="sr-only" />
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="edit-pet-name" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">Nombre</label>
+            <input id="edit-pet-name" name="name" type="text" required maxlength="80" class="m3-field bg-surface-container-lowest w-full px-3.5 py-2.5" />
+          </div>
+          <div>
+            <label for="edit-pet-type" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">Tipo de animal</label>
+            <select id="edit-pet-type" name="animalType" required class="m3-field m3-select bg-surface-container-lowest w-full px-3.5 py-2.5">
+              <option value="Perro">Perro</option>
+              <option value="Gato">Gato</option>
+              <option value="Conejo">Conejo</option>
+              <option value="Ave">Ave</option>
+              <option value="Hámster">Hámster</option>
+              <option value="Reptil">Reptil</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit-pet-breed" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">Raza</label>
+            <input id="edit-pet-breed" name="breed" type="text" required maxlength="100" class="m3-field bg-surface-container-lowest w-full px-3.5 py-2.5" />
+          </div>
+          <div>
+            <label for="edit-pet-age" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">Edad</label>
+            <input id="edit-pet-age" name="age" type="text" required maxlength="40" placeholder="3 años o 6 meses" class="m3-field bg-surface-container-lowest w-full px-3.5 py-2.5" />
+          </div>
+        </div>
+
+        <div>
+          <label for="edit-pet-story" class="block text-[0.75rem] font-medium text-on-surface-variant mb-1.5">Su historia (opcional)</label>
+          <textarea id="edit-pet-story" name="story" rows="3" maxlength="800" class="m3-field bg-surface-container-lowest w-full px-3.5 py-2.5 resize-y"></textarea>
+        </div>
+
+        <div id="edit-pet-error" role="alert" class="hidden m3-error-banner px-3.5 py-2.5"></div>
+
+        <div class="flex flex-wrap justify-end gap-2 pt-2">
+          <button id="btn-cancel-edit-pet" type="button" class="m3-btn-text is-muted">
+            Cancelar
+          </button>
+          <button id="btn-submit-edit-pet" type="submit" class="m3-btn-filled">
+            Guardar cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       DIÁLOGO M3: CONFIRMAR ELIMINACIÓN (PUBLICACIÓN / COMENTARIO)
+       ========================================================= -->
+  <div id="modal-confirm-delete" role="alertdialog" aria-modal="true" aria-labelledby="modal-confirm-delete-title" aria-describedby="modal-confirm-delete-desc" class="hidden fixed inset-0 z-50 m3-scrim flex items-center justify-center p-4">
+    <div class="m3-dialog w-full max-w-[400px] p-6 space-y-5">
+      <div class="space-y-2">
+        <h2 id="modal-confirm-delete-title" class="font-display text-[1.5rem] leading-[1.25] font-medium text-on-surface">
+          Eliminar publicación
+        </h2>
+        <p id="modal-confirm-delete-desc" class="text-[0.875rem] leading-[1.5] text-on-surface-variant text-pretty">
+          Esta publicación y sus comentarios se eliminarán de forma permanente.
+        </p>
+      </div>
+
+      <div id="confirm-delete-error" role="alert" class="hidden m3-error-banner px-3.5 py-2.5"></div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
+        <button id="btn-cancel-delete" type="button" class="m3-btn-text is-muted">
+          Cancelar
+        </button>
+        <button id="btn-confirm-delete" type="button" class="m3-btn-danger-filled">
+          Eliminar publicación
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/mobile-nav.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

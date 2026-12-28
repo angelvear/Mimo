@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: petgram-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-petgram}
+      POSTGRES_USER: ${POSTGRES_USER:-petgram}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-petgram_local_pwd}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - petgram_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-petgram} -d ${POSTGRES_DB:-petgram}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: petgram-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8085}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-petgram}
+      DB_USERNAME: ${POSTGRES_USER:-petgram}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-petgram_local_pwd}
+      JWT_SECRET: ${JWT_SECRET:-petgram-dev-secret-key-change-in-production-min-32-bytes-long}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      STORAGE_LOCAL_DIR: /app/uploads
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_DEMO_ENABLED: ${GOOGLE_DEMO_ENABLED:-true}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:-}
+      SUPABASE_BUCKET: ${SUPABASE_BUCKET:-petgram-media}
+    volumes:
+      - petgram_uploads:/app/uploads
+
+volumes:
+  petgram_pgdata:
+  petgram_uploads:

@@ -1,0 +1,14 @@
+target/
+uploads/
+.env
+*.iml
+.idea/
+.vscode/
+.DS_Store
+
+.unslop-anything/
+.env.*
+!.env.example
+*.pem
+*.key
+*.log

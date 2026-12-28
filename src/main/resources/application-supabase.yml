@@ -1,0 +1,17 @@
+# Perfil listo para conectar con Supabase PostgreSQL (plan gratuito) + Supabase Storage
+spring:
+  datasource:
+    url: ${SUPABASE_DB_URL}
+    username: ${SUPABASE_DB_USER}
+    password: ${SUPABASE_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      data-source-properties:
+        prepareThreshold: 0
+
+app:
+  storage:
+    provider: ${STORAGE_PROVIDER:supabase}
+  google:
+    demo-enabled: ${GOOGLE_DEMO_ENABLED:false}

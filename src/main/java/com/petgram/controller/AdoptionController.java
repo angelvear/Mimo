@@ -1,0 +1,246 @@
+package com.petgram.controller;
+
+import com.petgram.security.AuthenticatedUser;
+import com.petgram.storage.StorageService;
+import com.petgram.storage.AdoptionGallery;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
+import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/adoptions")
+public class AdoptionController {
+    private final JdbcTemplate db;
+    private final StorageService storage;
+    private final ObjectMapper mapper;
+
+    public AdoptionController(JdbcTemplate db, StorageService storage, ObjectMapper mapper) {
+        this.mapper = mapper;
+        this.db = db;
+        this.storage = storage;
+    }
+
+    @GetMapping
+    public List<Map<String,Object>> list(@AuthenticationPrincipal AuthenticatedUser user) {
+        return db.queryForList("""
+            SELECT a.id, a.name, a.species, a.age, a.city, a.story, a.photo, media.gallery::text AS gallery, a.status, a.details::text AS details, a.publisher, a.title,
+                   a.owner_id IS NULL AS demo, a.owner_id = ? AS mine, c.choice,
+                   r.user_id IS NOT NULL AS requested
+            FROM active_adoptions a JOIN adoptions media ON media.id=a.id
+            LEFT JOIN adoption_choices c ON c.adoption_id=a.id AND c.user_id=?
+            LEFT JOIN adoption_requests r ON r.adoption_id=a.id AND r.user_id=?
+            WHERE a.owner_id IS NULL OR a.owner_id=? OR a.status NOT IN ('Adoptado','No disponible')
+            ORDER BY a.created_at DESC
+            """, user.userId(), user.userId(), user.userId(), user.userId());
+    }
+
+    private void requirePersonalAccount(AuthenticatedUser user) {
+        if (Boolean.TRUE.equals(account(user).get("demo")))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Usa una cuenta personal para publicar o contactar.");
+    }
+
+    public record Listing(@NotBlank @Size(max=60) String name, @NotBlank @Size(max=40) String species,
+                          @NotBlank @Size(max=40) String age, @NotBlank @Size(max=80) String city,
+                          @NotBlank @Size(max=800) String story) {}
+
+    @GetMapping("/account")
+    public Map<String,Object> account(@AuthenticationPrincipal AuthenticatedUser u) {
+        return db.queryForMap("""
+            SELECT s.title,s.verified,p.answers::text AS answers, (lower(u.email) LIKE '%@petgram.local' OR u.google_sub LIKE 'google-demo-%') AS demo FROM users u
+            LEFT JOIN shelters s ON s.user_id=u.id LEFT JOIN adopter_profiles p ON p.user_id=u.id
+            WHERE u.id=?
+            """,u.userId());
+    }
+
+    @PutMapping("/profile")
+    public void preferences(@AuthenticationPrincipal AuthenticatedUser u, @RequestBody JsonNode answers) {
+        requirePersonalAccount(u);
+        validate(answers);
+        db.update("""
+            INSERT INTO adopter_profiles VALUES (?,?::jsonb)
+            ON CONFLICT(user_id) DO UPDATE SET answers=excluded.answers
+            """,u.userId(),answers.toString());
+    }
+
+    private void validate(JsonNode value) {
+        if (!value.isObject() || value.toString().length()>5000)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Revisa los datos.");
+    }
+
+    @PostMapping("/shelter")
+    public void registerShelter(@AuthenticationPrincipal AuthenticatedUser u,@RequestParam String name) {
+        requirePersonalAccount(u);
+        if (name.isBlank() || name.length()>100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Nombre incorrecto.");
+        check(db.update("INSERT INTO shelters(user_id,title) VALUES(?,?) ON CONFLICT DO NOTHING",u.userId(),name.strip()));
+    }
+
+    @PostMapping
+    public void publish(@AuthenticationPrincipal AuthenticatedUser user, @Valid @ModelAttribute Listing listing,
+                        @RequestParam List<MultipartFile> photo, @RequestPart JsonNode details,
+                        @RequestParam(defaultValue="individual") String publisher) {
+        requirePersonalAccount(user);
+        validate(details);
+        if (!List.of("individual", "foster", "shelter").contains(publisher))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Tipo de publicaci?n no v?lido.");
+        if ("shelter".equals(publisher) && !Boolean.TRUE.equals(account(user).get("verified")))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Se requiere una protectora verificada.");
+        var gallery = AdoptionGallery.save(storage, mapper.createArrayNode(), photo, null);
+        String url = gallery.get(0).get("url").asText();
+        db.update("INSERT INTO adoptions(owner_id,name,species,age,city,story,photo,details,publisher,gallery) VALUES(?,?,?,?,?,?,?,?::jsonb,?,?::jsonb)",
+                user.userId(), listing.name().strip(), listing.species().strip(), listing.age().strip(),
+                listing.city().strip(), listing.story().strip(), url, details.toString(), publisher, gallery.toString());
+    }
+
+    @PostMapping("/{id}/gallery")
+    @Transactional
+    public void editGallery(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                            @RequestParam(required=false) List<MultipartFile> photo,
+                            @RequestParam List<Integer> order, @RequestParam String original)
+            throws com.fasterxml.jackson.core.JsonProcessingException {
+        requirePersonalAccount(user);
+        var rows = db.queryForList("""
+            SELECT gallery::text FROM adoptions WHERE id=? AND owner_id=?
+            AND id IN (SELECT id FROM active_adoptions) FOR UPDATE
+            """,String.class,id,user.userId());
+        check(rows.size());
+        var previous = mapper.readTree(rows.get(0));
+        if (!rows.get(0).equals(original))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"La galería ha cambiado. Actualiza la página.");
+        var updated = AdoptionGallery.save(storage, previous, photo==null ? List.of() : photo, order);
+        db.update("UPDATE adoptions SET photo=?, gallery=?::jsonb WHERE id=? AND owner_id=?",
+                updated.get(0).get("url").asText(),updated.toString(),id,user.userId());
+    }
+
+    @PutMapping("/{id}/choice")
+    public void choose(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                       @RequestParam String choice) {
+        requirePersonalAccount(user);
+        if ("clear".equals(choice)) {
+            db.update("DELETE FROM adoption_choices WHERE user_id=? AND adoption_id=?", user.userId(), id);
+            return;
+        }
+        if (!List.of("saved","passed").contains(choice))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Opción desconocida.");
+        check(db.update("""
+            INSERT INTO adoption_choices(user_id,adoption_id,choice)
+            SELECT ?, id, ? FROM active_adoptions WHERE id=? AND owner_id IS DISTINCT FROM ?
+            ON CONFLICT(user_id,adoption_id) DO UPDATE SET choice=excluded.choice
+            """, user.userId(), choice, id, user.userId()));
+    }
+
+    public record Application(@AssertTrue boolean adult, @NotBlank @Size(max=600) String message) {}
+
+    @Transactional
+    @PostMapping("/{id}/request")
+    public void apply(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                      @Valid @RequestBody Application application) {
+        requirePersonalAccount(user);
+        db.queryForObject("SELECT id FROM users WHERE id=? FOR UPDATE",UUID.class,user.userId());
+        if (db.queryForObject("SELECT count(*) FROM adoption_requests WHERE user_id=? AND status NOT IN ('Descartada','Adoptado')",Integer.class,user.userId())>=3)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Puedes tener hasta tres solicitudes activas.");
+        check(db.update("""
+            INSERT INTO adoption_requests(adoption_id,user_id,profile,message)
+            SELECT a.id, p.user_id,
+                CASE WHEN p.answers->>'species'=a.species THEN
+                    CASE WHEN a.species='Perro' THEN p.answers
+                         ELSE p.answers - 'walk' - 'garden' - 'sport' END
+                ELSE p.answers - ARRAY['walk','garden','sport','play','protectedWindows','climbing',
+                    'roam','rabbitSpace','chewing','interaction','flight','enrichment','dailyCare','habitat','climate']
+                END, ? FROM active_adoptions a
+            JOIN adopter_profiles p ON p.user_id=?
+            WHERE a.id=? AND a.owner_id<>p.user_id AND a.status IN ('Disponible','Urgente','En acogida','En proceso')
+            AND p.answers->>'allowed'='true' AND p.answers->>'space'='true'
+            AND NOT EXISTS (SELECT 1 FROM unnest(ARRAY['cats','dogs','kids']) k
+                WHERE p.answers->>k='true' AND a.details->>k='No')
+            AND (a.species<>'Perro' OR a.details->>'garden' IS DISTINCT FROM 'true'
+                 OR (p.answers->>'species'='Perro' AND p.answers->>'garden'='true'))
+            AND (a.details->>'experience' IS DISTINCT FROM 'true' OR p.answers->>'experience'='true')
+            ON CONFLICT DO NOTHING
+            """,application.message(),user.userId(),id));
+    }
+
+    @GetMapping("/requests")
+    public List<Map<String,Object>> requests(@AuthenticationPrincipal AuthenticatedUser user) {
+        return db.queryForList("""
+            SELECT a.name,a.photo,r.id,r.status,r.message,r.profile::text AS profile,
+                r.adoption_id, a.owner_id=? AS incoming
+            FROM adoption_requests r JOIN adoptions a ON a.id=r.adoption_id
+            WHERE r.user_id=? OR (a.owner_id=? AND EXISTS (SELECT 1 FROM active_adoptions x WHERE x.id=a.id))
+            """,user.userId(),user.userId(),user.userId());
+    }
+
+    @PutMapping("/requests/{id}")
+    public void decide(@AuthenticationPrincipal AuthenticatedUser u,@PathVariable UUID id,@RequestParam String status) {
+        if (!List.of("Match","Descartada","Más información").contains(status))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Estado no válido.");
+        check(db.update("""
+            UPDATE adoption_requests r SET status=? FROM active_adoptions a
+            WHERE a.id=r.adoption_id AND r.id=? AND a.owner_id=?
+            AND r.status IN ('Pendiente','Más información','Match') AND a.status<>'Adoptado'
+            """,status,id,u.userId()));
+    }
+
+    @DeleteMapping("/requests/{id}")
+    public void withdraw(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+        check(db.update("DELETE FROM adoption_requests WHERE id=? AND user_id=?", id, user.userId()));
+    }
+
+    private void authorizeChat(UUID id,UUID uid) {
+        check(db.queryForObject("""
+            SELECT count(*) FROM adoption_requests r JOIN active_adoptions a ON a.id=r.adoption_id
+            WHERE r.id=? AND ? IN (a.owner_id,r.user_id)
+            AND r.status IN ('Match','Más información')
+            """,Integer.class,id,uid));
+    }
+
+    @GetMapping("/requests/{id}/messages")
+    public List<Map<String,Object>> chat(@AuthenticationPrincipal AuthenticatedUser u,@PathVariable UUID id) {
+        authorizeChat(id,u.userId());
+        return db.queryForList("SELECT body,sender=? AS mine,sent_at FROM adoption_messages WHERE request_id=? ORDER BY id",u.userId(),id);
+    }
+
+    @PostMapping("/requests/{id}/messages")
+    public void send(@AuthenticationPrincipal AuthenticatedUser u,@PathVariable UUID id,@RequestParam String body) {
+        authorizeChat(id,u.userId());
+        if (body.isBlank() || body.length()>1000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Revisa el mensaje.");
+        db.update("INSERT INTO adoption_messages(request_id,sender,body) VALUES(?,?,?)",id,u.userId(),body.strip());
+    }
+
+    @PutMapping("/{id}/status")
+    @Transactional
+    public void status(@AuthenticationPrincipal AuthenticatedUser u,@PathVariable UUID id,@RequestParam String status) {
+        if (!List.of("Disponible","En proceso","Reservado","En acogida","Urgente","No disponible","Adoptado").contains(status))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Estado no válido.");
+        check(db.update("UPDATE adoptions SET status=? WHERE id=? AND owner_id=? AND id IN (SELECT id FROM active_adoptions)",status,id,u.userId()));
+        if (status.equals("Adoptado")) db.update("UPDATE adoption_requests SET status='Adoptado' WHERE adoption_id=?",id);
+    }
+
+    @PostMapping("/{id}/report")
+    public void report(@AuthenticationPrincipal AuthenticatedUser u,@PathVariable UUID id,@RequestParam String reason) {
+        if (reason.isBlank() || reason.length()>500) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Revisa el motivo.");
+        db.update("INSERT INTO adoption_reports VALUES(?,?,?) ON CONFLICT DO NOTHING",id,u.userId(),reason);
+    }
+
+    @DeleteMapping("/{id}")
+    public void close(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+        check(db.update("DELETE FROM adoptions WHERE id=? AND owner_id=?", id, user.userId()));
+    }
+
+    private void check(int count) {
+        if (count == 0) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Esta ficha o solicitud ya no está disponible. Actualiza la lista.");
+    }
+}
