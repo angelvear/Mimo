@@ -40,7 +40,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/",
                                 "/index.html", "/adoptar.html",
-                                "/favicon.ico",
+                                "/favicon.ico", "/manifest.webmanifest", "/sw.js", "/offline.html",
                                 "/brand/**",
                                 "/css/**",
                                 "/js/**",

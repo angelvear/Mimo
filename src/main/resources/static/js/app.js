@@ -899,6 +899,7 @@
                <span class="material-symbols-rounded ms-sm" aria-hidden="true">edit</span>
                <span>Editar perfil</span>
              </button>
+             <button type="button" class="install-mimo install-mobile" data-install><span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Instalar Mimo</button>
              <button type="button" id="btn-profile-logout" class="md:hidden m3-btn-text is-muted is-danger-hover whitespace-nowrap">
                <span class="material-symbols-rounded ms-sm" aria-hidden="true">logout</span>
                <span>Cerrar sesión</span>
@@ -1626,8 +1627,9 @@
         if (section) history.replaceState(null, '', '/');
       }
     } catch (_) {
-      clearSession();
+      // apiFetch elimina la sesión solo al recibir un 401.
       showLandingView();
+      if (state.token) showToast('No se pudo recuperar tu sesión. Comprueba la conexión y recarga la página.', 'error');
     }
   }
 

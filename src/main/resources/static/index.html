@@ -12,7 +12,12 @@
     }
   </script>
   <link rel="icon" type="image/svg+xml" href="/brand/icon.svg" />
-  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#7e2e20">
+  <meta name="apple-mobile-web-app-title" content="Mimo">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+  <script src="/js/pwa.js" defer></script>
   <title>Mimo · Su mundo, tus recuerdos</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -123,6 +128,7 @@
               </button>
             </div>
 
+            <button type="button" class="install-mimo" data-install><span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Instalar Mimo</button>
             <div class="pt-1">
               <button id="btn-hero-demo" type="button" class="m3-btn-text is-muted px-0 min-h-[40px] text-start">
                 <span class="material-symbols-rounded ms-sm text-primary" aria-hidden="true">visibility</span>
@@ -599,6 +605,7 @@
       <div class="flex-1 flex items-center justify-center px-4 sm:px-6 py-10 sm:py-16">
         <div class="w-full max-w-[580px]">
           <div class="space-y-2 pb-6 border-b border-outline-variant">
+            <button type="button" class="install-mimo" data-install><span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Instalar Mimo</button>
             <a href="/adoptar.html" class="m3-btn-tonal mb-4">Buscar en adopción sin crear una mascota</a>
             <h1 id="onboarding-heading" tabindex="-1" class="font-display text-[2rem] leading-[1.2] font-medium text-on-surface">
               Presenta a tu mascota
@@ -743,6 +750,7 @@
           </div>
 
           <div class="pt-4 border-t border-outline-variant">
+            <button type="button" class="install-mimo" data-install><span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Instalar Mimo</button>
             <button id="btn-sidebar-logout" type="button" class="m3-btn-text is-muted w-full justify-start px-4">
               <span class="material-symbols-rounded ms-md" aria-hidden="true">logout</span>
               <span>Cerrar sesión</span>

@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#7e2e20">
+  <meta name="apple-mobile-web-app-title" content="Mimo">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+  <script src="/js/pwa.js" defer></script>
 <title>Encuentra a tu compañero | Mimo</title>
 <link rel="icon" href="/brand/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded&family=Outfit:wght@500;600&family=Roboto:wght@400;500;700&display=swap">
@@ -17,6 +23,7 @@
 <div class="row"><h1>Encuentra a tu compañero</h1><button class="primary publish-pet" data-action="new">Dar en adopción</button><button data-action="prefs" aria-label="Preferencias"><span class="material-symbols-rounded">tune</span> <span class="wide">Preferencias</span></button></div>
 <nav aria-label="Adopciones"></nav>
 <section id="content" aria-live="polite">Buscando compañeros…</section>
+<button type="button" class="install-mimo" data-install><span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Instalar Mimo</button>
 </main>
 <dialog aria-labelledby="heading"></dialog>
 <div id="notice" role="status" hidden></div>

@@ -53,3 +53,9 @@ Abre en el navegador: **http://localhost:8085**
 2. En Orígenes autorizados de JavaScript añade https://mimo-web-9ink.onrender.com sin ruta ni barra final. Para las pruebas locales puedes añadir http://localhost y http://localhost:8085. Se usa una ventana emergente con callback de JavaScript.
 3. En Render abre mimo-web → Environment → Edit → Add variable. Define GOOGLE_CLIENT_ID con el ID público completo que acaba en .apps.googleusercontent.com y elige Save and deploy. No se necesita un secreto de cliente.
 4. Abre /api/auth/config y confirma que googleClientId contiene el ID. Comprueba Crear cuenta e Iniciar sesión. La primera autenticación crea una cuenta de Mimo, las posteriores usan el identificador de Google. Las cuentas de correo existentes conservan su método original sin vinculación automática.
+
+## Instalar Mimo como PWA
+
+Abre la web HTTPS en Chrome para Android y pulsa Instalar Mimo cuando aparezca o usa el menú del navegador y Añadir a la pantalla de inicio. En Safari para iPhone, usa Compartir y Añadir a pantalla de inicio. Se abre en modo independiente. En desarrollo usa localhost.
+
+El service worker guarda únicamente el logotipo y la página de recuperación sin conexión. El contenido social y las solicitudes requieren Internet. Al cambiar los recursos guardados, incrementa la versión de la caché en sw.js.

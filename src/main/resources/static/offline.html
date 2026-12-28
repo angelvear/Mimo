@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#7e2e20">
+  <title>Sin conexión · Mimo</title>
+  <style>
+    body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#faf4ed;color:#35241e;font:16px/1.5 system-ui,sans-serif}
+    main{text-align:center;padding:24px;max-width:22rem}
+    h1{font-size:1.55rem;letter-spacing:-.03em;margin:28px 0 8px}
+    p{margin:0 auto 24px;color:#664f44}
+    button{font:inherit;font-weight:600;background:#7e2e20;color:white;border:0;border-radius:32px;padding:13px 26px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/brand/mimo.svg" width="145" alt="Mimo">
+    <h1>Estás sin conexión</h1>
+    <p>Vuelve a conectarte para ver las fotos y las fichas de adopción.</p>
+    <button type="button" onclick="retry()">Volver a intentar</button>
+  </main>
+  <script>
+    function retry() {
+      if (location.pathname === '/offline.html') location.replace('/');
+      else location.reload();
+    }
+    async function checkConnection() {
+      if (!navigator.onLine || document.hidden) return;
+      try {
+        const response = await fetch('/api/health', {cache:'no-store'});
+        if (response.ok && (await response.json()).status === 'UP') retry();
+      } catch {
+        // El dispositivo puede tener red sin alcanzar el servidor.
+      }
+    }
+    window.addEventListener('online', checkConnection);
+    document.addEventListener('visibilitychange', checkConnection);
+    setTimeout(checkConnection, 2000);
+  </script>
+</body>
+</html>

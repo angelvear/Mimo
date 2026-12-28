@@ -1146,3 +1146,44 @@ footer .mimo-logo { width: 84px; }
   .mobile-nav-bar { touch-action:pan-y pinch-zoom }
   .mobile-nav-bar .m3-navbar-pill { transition:none }
 }
+
+[data-install] { display: none !important; }
+.can-install .install-mimo {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  color: var(--md-sys-color-primary);
+  font-weight: 500;
+  font-size: .9rem;
+  background: transparent;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 32px;
+  cursor: pointer;
+}
+.can-install .install-mimo:hover { background:var(--md-sys-color-surface-container); }
+.install-help {
+  width: min(90vw, 360px);
+  margin: auto;
+  border: 0;
+  border-radius: 24px;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface);
+  padding: 24px;
+}
+.install-help h2 { font:600 1.4rem Outfit, sans-serif; }
+.install-help p { margin: 16px 0; line-height: 1.5; }
+.install-help::backdrop { background: rgb(40 20 12 / 45%); }
+@media (min-width:768px) {
+  .can-install .install-mobile { display:none !important; }
+}
+@media (display-mode:standalone) {
+  body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right); }
+  #view-landing header, #view-app header.sticky, #view-onboarding header, .adoption-page header {
+    padding-top:env(safe-area-inset-top);
+    height:auto;
+    min-height:calc(64px + env(safe-area-inset-top));
+  }
+  #view-auth { padding-top:env(safe-area-inset-top); }
+}

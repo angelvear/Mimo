@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Mimo",
+  "short_name": "Mimo",
+  "description": "Comparte recuerdos de tu mascota y encuentra animales en adopción.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf4ed",
+  "theme_color": "#7e2e20",
+  "categories": ["social", "lifestyle"],
+  "icons": [
+    {"src":"/brand/mimo-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"/brand/mimo-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"/brand/mimo-maskable.png","sizes":"640x640","type":"image/png","purpose":"maskable"}
+  ],
+  "shortcuts": [
+    {"name":"Adoptar","url":"/adoptar.html"},
+    {"name":"Mis favoritos","url":"/?section=favorites"},
+    {"name":"Mi mascota","url":"/?section=my-profile"}
+  ]
+}

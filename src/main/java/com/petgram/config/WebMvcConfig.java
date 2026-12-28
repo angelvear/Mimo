@@ -18,6 +18,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
     }
 
     @Override
+    public void configureContentNegotiation(org.springframework.web.servlet.config.annotation.ContentNegotiationConfigurer configurer) {
+        configurer.mediaType("webmanifest", org.springframework.http.MediaType.valueOf("application/manifest+json"));
+    }
+
+    @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         Path uploadPath = Paths.get(localDir).toAbsolutePath().normalize();
         String location = uploadPath.toUri().toString();
