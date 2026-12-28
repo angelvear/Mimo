@@ -70,6 +70,7 @@
   </script>
   <link rel="stylesheet" href="/css/styles.css" />
   <link rel="stylesheet" href="/css/chat.css" />
+  <link rel="stylesheet" href="/css/account.css">
 </head>
 <body class="min-h-dvh bg-surface text-on-surface selection:bg-primary-container selection:text-on-primary-container">
 
@@ -597,10 +598,7 @@
         <div class="flex items-center gap-2 text-on-surface">
           <img class="mimo-logo" src="/brand/mimo.svg" width="104" height="32" alt="Mimo" />
         </div>
-        <button id="btn-onboarding-logout" type="button" class="m3-btn-text is-muted shrink-0 whitespace-nowrap">
-          <span class="material-symbols-rounded ms-sm" aria-hidden="true">logout</span>
-          <span>Cerrar sesión</span>
-        </button>
+        <button type="button" class="account-toggle" aria-label="Menú de cuenta" aria-haspopup="dialog"><span class="material-symbols-rounded" aria-hidden="true">menu</span></button>
       </header>
 
       <div class="flex-1 flex items-center justify-center px-4 sm:px-6 py-10 sm:py-16">
@@ -705,19 +703,22 @@
         <button type="button" class="dm-icon dm-mobile" data-inbox aria-label="Mensajes">
           <span class="material-symbols-rounded" aria-hidden="true">chat_bubble</span><span class="dm-count" hidden></span>
         </button>
-        <button id="btn-mobile-new-post" type="button" class="m3-btn-tonal min-h-[40px] px-4 shrink-0 whitespace-nowrap">
+        <button id="btn-mobile-new-post" aria-label="Publicar" type="button" class="m3-btn-tonal min-h-[40px] px-4 shrink-0 whitespace-nowrap">
           <span class="material-symbols-rounded ms-sm" aria-hidden="true">add</span>
           <span>Publicar</span>
         </button>
+        <button type="button" class="account-toggle" aria-label="Menú de cuenta" aria-haspopup="dialog"><span class="material-symbols-rounded" aria-hidden="true">menu</span></button>
       </header>
 
       <!-- Navigation Drawer / Rail izquierdo (Escritorio / Tablet) -->
       <aside class="hidden md:block md:w-[232px] lg:w-[272px] shrink-0 bg-surface-container-low">
         <div class="sticky top-0 md-h-dvh flex flex-col justify-between px-4 py-6">
           <div class="space-y-6">
-            <button id="btn-brand-home" type="button" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-on-surface text-start">
+            <div class="account-brand"><button id="btn-brand-home" type="button" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-on-surface text-start">
               <img class="mimo-logo" src="/brand/mimo.svg" width="104" height="32" alt="Mimo" />
             </button>
+              <button type="button" class="account-toggle" aria-label="Menú de cuenta" aria-haspopup="dialog"><span class="material-symbols-rounded" aria-hidden="true">menu</span></button>
+            </div>
 
             <!-- Único Extended FAB M3 de la vista -->
             <div>
@@ -759,10 +760,6 @@
 
           <div class="pt-4 border-t border-outline-variant">
             <button type="button" class="install-mimo" data-install><span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Instalar Mimo</button>
-            <button id="btn-sidebar-logout" type="button" class="m3-btn-text is-muted w-full justify-start px-4">
-              <span class="material-symbols-rounded ms-md" aria-hidden="true">logout</span>
-              <span>Cerrar sesión</span>
-            </button>
           </div>
         </div>
       </aside>
@@ -1016,6 +1013,7 @@
     </form>
   </dialog>
   <script src="/js/chat.js"></script>
+  <script src="/js/account.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

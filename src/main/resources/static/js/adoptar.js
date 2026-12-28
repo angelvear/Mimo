@@ -490,3 +490,13 @@ run(async()=>{
     if(a)showDetail(a);else notice('La ficha ya no está disponible.');
   }
 });
+
+setupAccountMenu(async (path,options={})=>{
+  const response=await fetch(path,{...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
+  if(response.status===401) location.replace('/');
+  if(!response.ok) throw Error('No se pudo actualizar la privacidad. Inténtalo de nuevo.');
+  return response.json();
+},()=>{
+  localStorage.removeItem('petgram_jwt');
+  location.replace('/');
+});

@@ -60,10 +60,22 @@ public class ChatController {
                 """, me, me, me, me, me);
     }
 
-    private boolean blocked(UUID owner, UUID other) {
-        return Boolean.TRUE.equals(db.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM chat_blocks WHERE owner_id=? AND blocked_id=?)",
-                Boolean.class, owner, other));
+    record Privacy(String audience) {}
+
+    @GetMapping("/privacy")
+    public Privacy privacy(@AuthenticationPrincipal AuthenticatedUser user) {
+        return new Privacy(db.queryForObject("SELECT message_privacy FROM users WHERE id=?",
+                String.class, user.userId()));
+    }
+
+    @PutMapping("/privacy")
+    public Privacy updatePrivacy(@AuthenticationPrincipal AuthenticatedUser user, @RequestBody Privacy setting) {
+        if (setting.audience() == null ||
+                !List.of("everyone", "followers", "mutual", "nobody").contains(setting.audience())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Elige quién puede enviarte mensajes.");
+        }
+        db.update("UPDATE users SET message_privacy=? WHERE id=?", setting.audience(), user.userId());
+        return setting;
     }
 
     @GetMapping("/{pet}")
@@ -73,7 +85,7 @@ public class ChatController {
         var profile = db.queryForList("""
                 SELECT p.name,p.handle,p.avatar_url,p.user_id,
                     EXISTS(SELECT 1 FROM chat_blocks WHERE owner_id=? AND blocked_id=p.user_id) AS blocked,
-                    EXISTS(SELECT 1 FROM chat_blocks WHERE owner_id=p.user_id AND blocked_id=?) AS unavailable
+                    NOT can_message(?,p.user_id) AS unavailable
                 FROM pets p WHERE p.id=? AND p.is_primary AND p.user_id<>?
                     AND EXISTS (SELECT 1 FROM pets WHERE user_id=? AND is_primary)
                 """, me, me, pet, me, me).stream().findFirst()
@@ -98,13 +110,13 @@ public class ChatController {
         if (body.isBlank() || body.length() > 2000) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escribe entre 1 y 2000 caracteres.");
         }
-        if (blocked(me, other) || blocked(other, me)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes enviar mensajes a este perfil.");
-        }
-        return db.queryForMap("""
-                INSERT INTO direct_messages(sender,recipient,body) VALUES (?,?,?)
+        return db.queryForList("""
+                INSERT INTO direct_messages(sender,recipient,body)
+                SELECT ?,?,? WHERE can_message(?,?)
                 RETURNING id,body,sent_at,true AS mine
-                """, me, other, body);
+                """, me, other, body, me, other).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "No puedes enviar mensajes a este perfil."));
     }
 
     @PostMapping("/{pet}/read")

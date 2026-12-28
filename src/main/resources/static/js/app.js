@@ -306,6 +306,7 @@
 
   function clearSession() {
     chat.stop();
+    $('account-dialog')?.close();
     state.token = null;
     state.user = null;
     state.myPet = null;
@@ -902,10 +903,6 @@
                <span>Editar perfil</span>
              </button>
              <button type="button" class="install-mimo install-mobile" data-install><span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Instalar Mimo</button>
-             <button type="button" id="btn-profile-logout" class="md:hidden m3-btn-text is-muted is-danger-hover whitespace-nowrap">
-               <span class="material-symbols-rounded ms-sm" aria-hidden="true">logout</span>
-               <span>Cerrar sesión</span>
-             </button>
            </div>`
         : `<button type="button" data-follow-pet="${p.id}" class="${p.followedByMe
             ? 'm3-btn-outlined m3-btn-destructive-hover'
@@ -957,13 +954,6 @@
         editBtn.addEventListener('click', openEditPetModal);
       }
 
-      const profileLogoutBtn = $('btn-profile-logout');
-      if (profileLogoutBtn) {
-        profileLogoutBtn.addEventListener('click', () => {
-          clearSession();
-          showLandingView();
-        });
-      }
 
       renderPostsStream('profile');
     } catch (err) {
@@ -1347,10 +1337,7 @@
       $('onboarding-avatar-preview').innerHTML = `<img src="${url}" alt="Avatar" class="w-full h-full object-cover" />`;
     });
 
-    $('btn-onboarding-logout').addEventListener('click', () => {
-      clearSession();
-      showLandingView();
-    });
+
 
     // Onboarding: guardar mascota
     $('form-onboarding').addEventListener('submit', async (e) => {
@@ -1408,7 +1395,7 @@
       await loadFeed('favorites', null);
     });
 
-    $('btn-sidebar-logout').addEventListener('click', () => {
+    setupAccountMenu(apiFetch, () => {
       clearSession();
       showLandingView();
     });
