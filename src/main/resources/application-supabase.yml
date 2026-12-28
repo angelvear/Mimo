@@ -1,17 +1,28 @@
-# Perfil listo para conectar con Supabase PostgreSQL (plan gratuito) + Supabase Storage
 spring:
   datasource:
-    url: ${SUPABASE_DB_URL}
-    username: ${SUPABASE_DB_USER}
+    url: jdbc:postgresql://${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require
+    username: postgres.${SUPABASE_PROJECT_REF}
     password: ${SUPABASE_DB_PASSWORD}
     hikari:
-      maximum-pool-size: 5
+      maximum-pool-size: 4
       minimum-idle: 1
-      data-source-properties:
-        prepareThreshold: 0
+      connection-init-sql: SET search_path TO mimo
+  flyway:
+    schemas: mimo
+    default-schema: mimo
+    create-schemas: true
+  jpa:
+    properties:
+      hibernate:
+        default_schema: mimo
 
 app:
+  jwt:
+    secret: ${JWT_SECRET}
   storage:
-    provider: ${STORAGE_PROVIDER:supabase}
+    provider: supabase
+    supabase-url: https://${SUPABASE_PROJECT_REF}.supabase.co
+    supabase-service-key: ${SUPABASE_SERVICE_KEY}
+    supabase-bucket: ${SUPABASE_BUCKET:mimo-media}
   google:
-    demo-enabled: ${GOOGLE_DEMO_ENABLED:false}
+    demo-enabled: false

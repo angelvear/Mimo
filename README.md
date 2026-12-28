@@ -2,13 +2,31 @@
 
 Red social estilo Instagram centrada en mascotas, construida con **Spring Boot 3 (API REST + JWT)**, **PostgreSQL (Flyway)** y **HTML5 + Tailwind CSS + Vanilla JS**.
 
-## Prueba en Render
+## Render y Supabase
 
-En [Render](https://dashboard.render.com/blueprints) selecciona **New → Blueprint**, conecta el repositorio privado **angelvear/Mimo** y revisa que ambos recursos indiquen Free antes de aplicar. El archivo [render.yaml](render.yaml) define el servicio Docker y una base PostgreSQL 16 independiente en Frankfurt. Render genera la clave JWT y aporta las credenciales de la base por la red privada. Flyway crea las tablas desde cero. Los datos locales quedan en Docker.
+Render ejecuta el servicio web Docker. Supabase aloja PostgreSQL y el contenido multimedia. Spring Boot mantiene la autenticación de los usuarios de Mimo.
 
-Comprueba /api/health y registra una cuenta con correo. El perfil render desactiva los accesos de demostración. Las fichas ficticias de adopción sirven de muestra. Para Google real configura GOOGLE_CLIENT_ID y autoriza el origen HTTPS en Google.
+1. Abre un proyecto dedicado en [Supabase](https://supabase.com/dashboard). Elige una región próxima a Frankfurt para reducir latencia.
+2. En [Render](https://dashboard.render.com/blueprints) selecciona **New → Blueprint**, conecta el repositorio privado **angelvear/Mimo** y revisa [render.yaml](render.yaml). Solo se crea un servicio web. Si ya existe, añade las variables en Environment antes de sincronizar el Blueprint, porque Render solo solicita las variables con sync desactivado durante la creación inicial.
+3. Configura estos cuatro valores únicamente en el servidor.
 
-El [plan gratuito de Render](https://render.com/docs/free) es temporal. Exporta la base antes de que caduque a los 30 días. Las fotos y los vídeos subidos al disco local se pierden al reiniciar, redesplegar o suspender el servicio. Usa datos de prueba. Para conservar los archivos desde la primera subida, configura un bucket público de Supabase Storage y las variables STORAGE_PROVIDER=supabase, SUPABASE_URL, SUPABASE_SERVICE_KEY y SUPABASE_BUCKET en el servicio web. Mantén SPRING_PROFILES_ACTIVE=render para conservar PostgreSQL en Render. Nunca guardes las claves en Git.
+| Variable | Dónde encontrar el valor |
+| --- | --- |
+| SUPABASE_PROJECT_REF | Identificador del proyecto en Project Settings. Solo la parte que precede a .supabase.co |
+| SUPABASE_POOLER_HOST | En Connect → Session pooler, copia únicamente el host que termina en .pooler.supabase.com. Sin protocolo, usuario ni puerto |
+| SUPABASE_DB_PASSWORD | Contraseña de PostgreSQL del proyecto, sin codificar como URL |
+| SUPABASE_SERVICE_KEY | Project Settings → API Keys → Secret keys. Usa una clave de servidor sb_secret_ dedicada. También se admite la antigua service_role |
+
+4. Aplica la configuración. Render genera JWT_SECRET y usa los perfiles render,supabase. La app abre una conexión TLS al [pooler de sesión](https://supabase.com/docs/guides/database/connecting-to-postgres) en el puerto 5432. Flyway prepara el esquema mimo. No lo añadas a los esquemas expuestos por la Data API.
+5. Comprueba /api/health y registra una cuenta de prueba. Verifica las tablas en el esquema mimo. Sube una foto y un vídeo, recarga y comprueba el bucket en Storage. El acceso de demostración está desactivado. Para Google real configura GOOGLE_CLIENT_ID y autoriza el origen HTTPS en Google.
+
+### Privacidad y almacenamiento
+
+En la primera subida el servidor crea el bucket público mimo-media si no existe. No cambia los permisos de un bucket privado. Las fotos y los vídeos se descargan con su enlace público. No publiques documentos o datos privados. Las escrituras pasan por la aplicación y no requieren una política de escritura pública. Consulta [acceso a buckets](https://supabase.com/docs/guides/storage/buckets/fundamentals) y [claves de servidor](https://supabase.com/docs/guides/getting-started/api-keys). No subas claves al repositorio.
+
+La configuración inicia un entorno independiente. No importa ni borra datos de Docker o de otra base de Render. Si existe un entorno anterior con datos, planifica su copia y la de sus archivos antes de cambiar el servicio. Las herramientas de administración locales apuntan al PostgreSQL local.
+
+Para probar Supabase desde Docker Compose copia .env.example a .env, establece SPRING_PROFILES_ACTIVE=supabase y las cuatro variables anteriores, y sustituye JWT_SECRET por un valor aleatorio privado de al menos 32 caracteres. El contenedor PostgreSQL local seguirá disponible pero la app usará Supabase.
 
 Consulta [Adopciones](ADOPCIONES.md) para el funcionamiento de la galería y las solicitudes.
 
@@ -28,14 +46,3 @@ Abre en el navegador: **http://localhost:8085**
   - `mishi@petgram.local` / `petgram123`
   - `copito@petgram.local` / `petgram123`
   - `kiwi@petgram.local` / `petgram123`
-
-## Paso a Supabase Gratuito más adelante
-
-Cuando quieras conectar la versión gratuita de Supabase sin tocar código:
-1. Crea un proyecto gratuito en Supabase y copia la cadena JDBC del **Transaction Pooler (puerto 6543)**.
-2. Crea un bucket público llamado `petgram-media` en **Supabase Storage**.
-3. Copia `.env.example` a `.env` y define:
-   - `SPRING_PROFILES_ACTIVE=supabase`
-   - `STORAGE_PROVIDER=supabase`
-   - `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`
-   - `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET=petgram-media`
