@@ -1617,6 +1617,7 @@
         await showMainAppView(['favorites','my-profile'].includes(section) ? section : 'feed');
         if (section) history.replaceState(null, '', '/');
         if (section === 'publish') openNewPostModal();
+        if (section === 'messages') document.querySelector('.mimo-sidebar [data-inbox]').click();
       }
     } catch (_) {
       // apiFetch elimina la sesión solo al recibir un 401.

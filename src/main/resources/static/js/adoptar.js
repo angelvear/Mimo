@@ -491,12 +491,42 @@ run(async()=>{
   }
 });
 
-setupAccountMenu(async (path,options={})=>{
+async function accountApi(path,options={}) {
   const response=await fetch(path,{...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
   if(response.status===401) location.replace('/');
   if(!response.ok) throw Error('No se pudo actualizar la privacidad. Inténtalo de nuevo.');
   return response.json();
-},()=>{
+}
+
+setupAccountMenu(accountApi,()=>{
   localStorage.removeItem('petgram_jwt');
   location.replace('/');
 });
+
+const drawerScreen = matchMedia('(min-width:768px)');
+let badgeTimer;
+function updateDrawer() {
+  clearTimeout(badgeTimer);
+  if (!token || document.hidden || !drawerScreen.matches) return;
+  accountApi('/api/pets/following').then(pets => {
+    $('#nav-favorites-badge').textContent = pets.length;
+  }).catch(() => { $('#nav-favorites-badge').textContent = ''; });
+  refreshUnread();
+}
+async function refreshUnread() {
+  try {
+    const count = await accountApi('/api/chat/unread');
+    const badge = $('.mimo-sidebar .dm-count');
+    badge.hidden = !count;
+    badge.textContent = count > 99 ? '99+' : count;
+  } catch {
+    // Conserva el último contador si se pierde la conexión.
+  }
+  if (!document.hidden && drawerScreen.matches) {
+    clearTimeout(badgeTimer);
+    badgeTimer = setTimeout(refreshUnread,30000);
+  }
+}
+drawerScreen.addEventListener('change',updateDrawer);
+document.addEventListener('visibilitychange',updateDrawer);
+updateDrawer();

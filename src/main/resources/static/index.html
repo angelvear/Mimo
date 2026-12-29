@@ -707,57 +707,7 @@
       </header>
 
       <!-- Navigation Drawer / Rail izquierdo (Escritorio / Tablet) -->
-      <aside class="hidden md:block md:w-[232px] lg:w-[272px] shrink-0 bg-surface-container-low">
-        <div class="sticky top-0 md-h-dvh overflow-y-auto flex flex-col justify-between px-4 py-6">
-          <div class="space-y-6">
-            <button id="btn-brand-home" type="button" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-on-surface text-start">
-              <img class="mimo-logo" src="/brand/mimo.svg" width="104" height="32" alt="Mimo" />
-            </button>
-
-            <!-- Único Extended FAB M3 de la vista -->
-            <div>
-              <button id="btn-desktop-new-post" type="button" class="m3-fab">
-                <span class="material-symbols-rounded" aria-hidden="true">add</span>
-                <span>Publicar foto</span>
-              </button>
-            </div>
-
-            <nav class="space-y-1" aria-label="Navegación principal">
-              <button data-nav="feed" type="button" class="nav-btn m3-drawer-item">
-                <span class="flex items-center gap-3 min-w-0">
-                  <span class="material-symbols-rounded" aria-hidden="true">home</span>
-                  <span class="truncate">Inicio</span>
-                </span>
-              </button>
-
-              <button data-nav="favorites" type="button" class="nav-btn m3-drawer-item">
-                <span class="flex items-center gap-3 min-w-0">
-                  <span class="material-symbols-rounded" aria-hidden="true">favorite</span>
-                  <span class="truncate">Mis favoritos</span>
-                </span>
-                <span id="nav-favorites-badge" class="text-[0.75rem] font-medium tabular-nums pe-1">0</span>
-              </button>
-
-              <a href="/adoptar.html" class="m3-drawer-item"><span class="flex items-center gap-3"><span class="material-symbols-rounded" aria-hidden="true">volunteer_activism</span>Adoptar</span></a>
-              <button type="button" class="m3-drawer-item" data-inbox>
-                <span class="flex items-center gap-3"><span class="material-symbols-rounded" aria-hidden="true">chat_bubble</span>Mensajes</span>
-                <span class="dm-count" hidden></span>
-              </button>
-              <button data-nav="my-profile" type="button" class="nav-btn m3-drawer-item">
-                <span class="flex items-center gap-3 min-w-0">
-                  <span class="material-symbols-rounded" aria-hidden="true">person</span>
-                  <span class="truncate">Mi mascota</span>
-                </span>
-              </button>
-            </nav>
-          </div>
-
-          <div class="pt-4 border-t border-outline-variant">
-            <button type="button" class="install-mimo" data-install><span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Instalar Mimo</button>
-            <div class="account-direct"></div>
-          </div>
-        </div>
-      </aside>
+      <aside class="mimo-sidebar bg-surface-container-low"></aside>
 
       <!-- Área central + rail derecho -->
       <div class="flex-1 min-w-0 flex justify-center">
@@ -988,6 +938,7 @@
     </div>
   </div>
 
+  <script src="/js/sidebar.js"></script>
   <script src="/js/mobile-nav.js"></script>
   <dialog id="dm" aria-labelledby="dm-title">
     <div class="dm-head">

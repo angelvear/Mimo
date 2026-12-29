@@ -3,11 +3,11 @@ body{margin:0;--brick:#7e2e20;--sand:#ebcdbb;--line:#dfcfc2;line-height:1.45}
 header{background:#fffaf6;border-bottom:1px solid var(--line)}
 header .row,main{max-width:970px;margin:auto;padding:14px 24px}
 main{padding-bottom:72px}
-.row,.actions,nav,button,.tag{display:flex;align-items:center;gap:8px}
+.row,.actions,main nav,button,.tag{display:flex;align-items:center;gap:8px}
 .row{justify-content:space-between}
-a,button{font:inherit;color:var(--brick);font-weight:500;cursor:pointer;text-decoration:none}
-button{border:1px solid var(--line);border-radius:26px;background:#fffcf9;justify-content:center;min-height:44px;padding:8px 15px;font-size:14px}
-button:hover,a:hover{background:#f4e3d8}
+:where(header,main,dialog,.mobile-nav-dock) a,button{font:inherit;color:var(--brick);font-weight:500;cursor:pointer;text-decoration:none}
+:where(main,dialog,header) button{border:1px solid var(--line);border-radius:26px;background:#fffcf9;justify-content:center;min-height:44px;padding:8px 15px;font-size:14px}
+:where(header,main,dialog) button:hover,:where(header,main,dialog) a:hover{background:#f4e3d8}
 button:disabled{opacity:.5;cursor:default}
 .primary,main nav [aria-current]{background:var(--brick);color:white;border-color:transparent}
 .primary:hover,main nav [aria-current]:hover{background:#642316}
@@ -15,8 +15,8 @@ h1,h2,h3{font-family:Outfit,sans-serif;line-height:1.15;margin:12px 0;font-weigh
 h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.03em}
 h2{font-size:28px}
 p{margin:10px 0}
-nav{margin:8px 0 20px;overflow:auto;scrollbar-width:thin;padding:3px}
-nav button{background:none;border-color:transparent;white-space:nowrap;min-height:40px}
+main nav{margin:8px 0 20px;overflow:auto;scrollbar-width:thin;padding:3px}
+main nav button{background:none;border-color:transparent;white-space:nowrap;min-height:40px}
 .card,.panel{background:white;border:1px solid var(--line);border-radius:26px;overflow:hidden;overflow-wrap:anywhere;margin-bottom:14px}
 .card{display:grid;grid-template-columns:1fr 1fr;box-shadow:0 12px 30px #67311b0c}
 .photo{position:relative;min-height:415px;touch-action:pinch-zoom;user-select:none;background:#eaded3}
@@ -124,3 +124,27 @@ dialog .gallery .frame{height:min(38vh,360px)}
 .gallery .counter{position:absolute;top:15px;left:50%;transform:translateX(-50%);border-radius:20px;color:white;background:#2c160cbf;padding:4px 10px;font-size:13px;pointer-events:none}
 .photo:has(.counter)>.tag{top:12px;left:9px;font-size:11px;padding:6px 8px}
 @media(max-width:420px){.photo:has(.counter)>button .wide{display:none}}
+
+.mimo-sidebar a { text-decoration:none }
+.mimo-sidebar button { font-family:inherit;cursor:pointer }
+.mimo-sidebar .account-direct button { border:none }
+@media (min-width:768px) {
+  .adoption-page { display:flex;min-height:100dvh }
+  .adoption-page header,.adoption-page main>[data-install] { display:none !important }
+  .adoption-page main { min-width:0;flex:1;margin:0 auto;padding-top:24px }
+  .adoption-page main nav { flex-wrap:wrap }
+}
+@media (min-width:768px) and (max-width:999px) {
+  main>.row:first-child { flex-wrap:wrap }
+  main>.row:first-child h1 { width:100%;margin-bottom:0 }
+  .publish-pet { margin-left:0 }
+  main nav { gap:2px;padding-inline:0 }
+  main nav button { font-size:13px;padding-inline:5px }
+  .card { display:block }
+  .photo { height:clamp(210px,30dvh,405px);min-height:0 }
+  .info { padding:16px }
+  .info p { margin:6px 0 }
+  .info h2 { font-size:28px;margin:3px 0 }
+  .card + .actions { display:grid;grid-template-columns:repeat(4,1fr);gap:8px }
+  .card + .actions button { flex-direction:column;gap:4px;padding:8px 4px }
+}
