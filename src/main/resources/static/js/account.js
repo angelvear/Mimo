@@ -49,12 +49,22 @@ function setupAccountMenu(api, logout) {
     if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) box.close();
   };
   exit.onclick = () => { box.close(); logout(); };
-  settings.onclick = async () => {
+  for (const group of document.querySelectorAll('.account-direct')) {
+    group.innerHTML = `
+      <button type="button" aria-haspopup="dialog">${icon('settings')}Configuración</button>
+      <button type="button">${icon('logout')}Cerrar sesión</button>`;
+    group.firstElementChild.onclick = () => openSettings(false);
+    group.lastElementChild.onclick = () => logout();
+  }
+  settings.onclick = () => openSettings(true);
+  async function openSettings(fromMenu) {
     const current = ++version;
     links.hidden = true;
-    back.hidden = form.hidden = false;
+    back.hidden = !fromMenu;
+    form.hidden = false;
     title.textContent = 'Configuración';
-    back.focus();
+    if (!box.open) box.showModal();
+    (fromMenu ? back : close).focus();
     form.reset();
     fields.disabled = save.disabled = true;
     status.textContent = 'Cargando privacidad…';
@@ -67,7 +77,7 @@ function setupAccountMenu(api, logout) {
     } catch (e) {
       if (current === version) status.textContent = e.message;
     }
-  };
+  }
   form.onchange = () => { status.textContent = ''; };
   form.onsubmit = async e => {
     e.preventDefault();

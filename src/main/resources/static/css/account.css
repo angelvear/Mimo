@@ -1,8 +1,21 @@
 body:has(#account-dialog[open]) { overflow:hidden }
-.account-brand,.account-heading { display:flex;align-items:center;justify-content:space-between }
+.account-heading { display:flex;align-items:center;justify-content:space-between }
 .account-toggle {
   display:grid;place-items:center;flex:none;width:44px;height:44px;
   padding:0;border:none;border-radius:50%;background:transparent;color:var(--md-sys-color-primary);
+}
+.account-direct { display:none }
+@media (min-width:768px) {
+  header .account-toggle { display:none }
+  .account-direct { display:flex;gap:4px }
+  aside .account-direct { flex-direction:column }
+  .account-direct button {
+    display:flex;align-items:center;justify-content:flex-start;gap:12px;
+    min-height:48px;padding:0 16px;border:0;border-radius:28px;background:transparent;
+    color:var(--md-sys-color-on-surface-variant);font-size:0.875rem;font-weight:500;
+  }
+  .account-direct button:last-child { color:#902f22 }
+  .account-direct button:hover { background:#f6e8df }
 }
 .adoption-page header .back { margin-left:auto }
 #account-dialog {

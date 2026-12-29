@@ -598,7 +598,7 @@
         <div class="flex items-center gap-2 text-on-surface">
           <img class="mimo-logo" src="/brand/mimo.svg" width="104" height="32" alt="Mimo" />
         </div>
-        <button type="button" class="account-toggle" aria-label="Menú de cuenta" aria-haspopup="dialog"><span class="material-symbols-rounded" aria-hidden="true">menu</span></button>
+        <button type="button" class="account-toggle" aria-label="Menú de cuenta" aria-haspopup="dialog"><span class="material-symbols-rounded" aria-hidden="true">menu</span></button><div class="account-direct"></div>
       </header>
 
       <div class="flex-1 flex items-center justify-center px-4 sm:px-6 py-10 sm:py-16">
@@ -708,13 +708,11 @@
 
       <!-- Navigation Drawer / Rail izquierdo (Escritorio / Tablet) -->
       <aside class="hidden md:block md:w-[232px] lg:w-[272px] shrink-0 bg-surface-container-low">
-        <div class="sticky top-0 md-h-dvh flex flex-col justify-between px-4 py-6">
+        <div class="sticky top-0 md-h-dvh overflow-y-auto flex flex-col justify-between px-4 py-6">
           <div class="space-y-6">
-            <div class="account-brand"><button id="btn-brand-home" type="button" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-on-surface text-start">
+            <button id="btn-brand-home" type="button" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-on-surface text-start">
               <img class="mimo-logo" src="/brand/mimo.svg" width="104" height="32" alt="Mimo" />
             </button>
-              <button type="button" class="account-toggle" aria-label="Menú de cuenta" aria-haspopup="dialog"><span class="material-symbols-rounded" aria-hidden="true">menu</span></button>
-            </div>
 
             <!-- Único Extended FAB M3 de la vista -->
             <div>
@@ -756,6 +754,7 @@
 
           <div class="pt-4 border-t border-outline-variant">
             <button type="button" class="install-mimo" data-install><span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Instalar Mimo</button>
+            <div class="account-direct"></div>
           </div>
         </div>
       </aside>
