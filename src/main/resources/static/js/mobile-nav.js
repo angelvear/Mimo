@@ -1,7 +1,7 @@
 ﻿(() => {
   const bar = document.querySelector('.mobile-nav-bar');
   const root = document.querySelector('#view-app') || document.body;
-  const panel = root.querySelector('main');
+  const panel = root.querySelector('#main-content, main:not(#dm)');
   const mobile = matchMedia('(max-width: 767.98px)');
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   // Publicar abre un diálogo y no es un destino del gesto lateral.

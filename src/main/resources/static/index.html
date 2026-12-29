@@ -709,8 +709,42 @@
       <!-- Navigation Drawer / Rail izquierdo (Escritorio / Tablet) -->
       <aside class="mimo-sidebar bg-surface-container-low"></aside>
 
+      <main id="dm" hidden aria-labelledby="dm-heading">
+        <section class="dm-inbox" aria-label="Conversaciones">
+          <h1 id="dm-heading" tabindex="-1">Mensajes</h1>
+          <label id="dm-search"><span class="material-symbols-rounded" aria-hidden="true">search</span>
+            <input type="search" placeholder="Buscar perfiles" aria-label="Buscar por nombre o usuario" autocomplete="off">
+          </label>
+          <p id="dm-list-status" role="status"></p>
+          <div id="dm-list"></div>
+        </section>
+        <section class="dm-thread" aria-label="Conversación">
+          <div id="dm-welcome" class="dm-empty">
+            <span class="material-symbols-rounded" aria-hidden="true">chat_bubble</span>
+            <h2>Tus conversaciones</h2>
+            <p>Elige una conversación o busca un perfil para escribirle.</p>
+            <button type="button" class="m3-btn-filled">Buscar perfil</button>
+          </div>
+          <div id="dm-head" class="dm-head" hidden>
+            <button id="dm-back" class="dm-icon" aria-label="Volver a mensajes"><span class="material-symbols-rounded">arrow_back</span></button>
+            <div id="dm-avatar"></div>
+            <div class="dm-identity"><h2 id="dm-title" tabindex="-1"></h2><p id="dm-handle"></p></div>
+            <button id="dm-block" class="dm-icon" hidden><span class="material-symbols-rounded">block</span></button>
+          </div>
+          <div id="dm-history" hidden>
+            <button class="m3-btn-text" id="dm-older" hidden>Ver mensajes anteriores</button>
+            <div id="dm-log" role="log" aria-label="Conversación"></div>
+          </div>
+          <p id="dm-status" role="status"></p>
+          <form id="dm-compose" hidden>
+            <textarea rows="1" maxlength="2000" placeholder="Escribe un mensaje…" aria-label="Mensaje" required></textarea>
+            <button class="dm-icon" aria-label="Enviar mensaje" disabled><span class="material-symbols-rounded">send</span></button>
+          </form>
+        </section>
+      </main>
+
       <!-- Área central + rail derecho -->
-      <div class="flex-1 min-w-0 flex justify-center">
+      <div id="social-page" class="flex-1 min-w-0 flex justify-center">
         <div class="w-full max-w-[980px] flex justify-center lg:justify-between gap-8 xl:gap-12 px-4 sm:px-6 lg:px-8 pt-4 md:pt-8 pb-32 md:pb-16">
 
           <!-- Columna central (Feed / Mis favoritos / Perfil) -->
@@ -940,28 +974,6 @@
 
   <script src="/js/sidebar.js"></script>
   <script src="/js/mobile-nav.js"></script>
-  <dialog id="dm" aria-labelledby="dm-title">
-    <div class="dm-head">
-      <button id="dm-back" class="dm-icon" aria-label="Volver a mensajes" hidden><span class="material-symbols-rounded">arrow_back</span></button>
-      <div id="dm-avatar"></div>
-      <h2 id="dm-title">Mensajes</h2>
-      <button id="dm-block" class="dm-icon" hidden><span class="material-symbols-rounded">block</span></button>
-      <button id="dm-close" class="dm-icon" aria-label="Cerrar mensajes"><span class="material-symbols-rounded">close</span></button>
-    </div>
-    <label id="dm-search"><span class="material-symbols-rounded" aria-hidden="true">search</span>
-      <input type="search" placeholder="Buscar por nombre o @usuario" aria-label="Buscar perfiles" autocomplete="off">
-    </label>
-    <div id="dm-list"></div>
-    <div id="dm-history" hidden>
-      <button class="m3-btn-text" id="dm-older" hidden>Ver mensajes anteriores</button>
-      <div id="dm-log" role="log" aria-label="Conversación"></div>
-    </div>
-    <p id="dm-status" role="status"></p>
-    <form id="dm-compose" hidden>
-      <textarea rows="1" maxlength="2000" placeholder="Escribe un mensaje…" aria-label="Mensaje" required></textarea>
-      <button class="dm-icon" aria-label="Enviar mensaje" disabled><span class="material-symbols-rounded">send</span></button>
-    </form>
-  </dialog>
   <script src="/js/chat.js"></script>
   <script src="/js/account.js"></script>
   <script src="/js/app.js"></script>

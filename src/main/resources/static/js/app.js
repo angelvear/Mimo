@@ -306,6 +306,7 @@
 
   function clearSession() {
     chat.stop();
+    if (state.activeTab === 'messages') history.replaceState(null, '', '/');
     $('account-dialog')?.close();
     state.token = null;
     state.user = null;
@@ -522,7 +523,8 @@
       showOnboardingView();
       showToast('Cuenta creada. Completa la ficha de tu mascota.');
     } else {
-      await showMainAppView('feed');
+      const section = new URLSearchParams(location.search).get('section');
+      await showMainAppView(section === 'messages' ? 'messages' : 'feed');
     }
   }
 
@@ -638,7 +640,26 @@
 
   async function switchTab(tab, optionalPetId = null) {
     if (state.activeTab !== tab && innerWidth < 768) window.scrollTo({top:0,behavior:'instant'});
+    const messages = tab === 'messages';
+    if (state.activeTab === 'messages' && !messages) {
+      chat.leave();
+      history.replaceState(null, '', '/');
+    }
     state.activeTab = tab;
+    $('social-page').classList.toggle('hidden', messages);
+    document.querySelector('#view-app .skip-link').href = messages ? '#dm-heading' : '#main-content';
+    document.querySelectorAll('[data-inbox]').forEach(button => {
+      button.classList.toggle('is-active', messages);
+      if (messages) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+    if (messages) {
+      document.title = 'Mensajes | Mimo';
+      history.replaceState(null, '', '/?section=messages');
+      updateNavHighlight();
+      chat.show(optionalPetId);
+      return;
+    }
     if (tab !== 'favorites') {
       state.favoriteFilterPetId = null;
     }
@@ -1377,6 +1398,11 @@
       }
     });
 
+    $('view-app').addEventListener('click', event => {
+      const target = event.target.closest('[data-inbox], [data-message]');
+      if (target) switchTab('messages', target.dataset.message || null);
+    });
+
     // Navegación lateral e inferior
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1614,10 +1640,9 @@
         showOnboardingView();
       } else {
         const section = new URLSearchParams(location.search).get('section');
-        await showMainAppView(['favorites','my-profile'].includes(section) ? section : 'feed');
-        if (section) history.replaceState(null, '', '/');
+        await showMainAppView(['favorites','my-profile','messages'].includes(section) ? section : 'feed');
+        if (section && section !== 'messages') history.replaceState(null, '', '/');
         if (section === 'publish') openNewPostModal();
-        if (section === 'messages') document.querySelector('.mimo-sidebar [data-inbox]').click();
       }
     } catch (_) {
       // apiFetch elimina la sesión solo al recibir un 401.
