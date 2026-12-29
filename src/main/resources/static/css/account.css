@@ -17,7 +17,6 @@ body:has(#account-dialog[open]) { overflow:hidden }
   .account-direct button:last-child { color:#902f22 }
   .account-direct button:hover { background:#f6e8df }
 }
-.adoption-page header .back { margin-left:auto }
 #account-dialog {
   width:min(440px,94vw);max-height:90dvh;margin:auto;overflow:auto;
   padding:18px 22px 22px;border:none;border-radius:26px;

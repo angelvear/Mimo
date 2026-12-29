@@ -1,6 +1,11 @@
 package com.petgram.controller;
 
 import com.petgram.security.AuthenticatedUser;
+import com.petgram.storage.MediaUpload;
+import com.petgram.storage.StorageService;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -15,7 +20,10 @@ import org.springframework.web.server.ResponseStatusException;
 public class ChatController {
     private final JdbcTemplate db;
 
-    public ChatController(JdbcTemplate db) {
+    private final StorageService storage;
+
+    public ChatController(JdbcTemplate db, StorageService storage) {
+        this.storage = storage;
         this.db = db;
     }
 
@@ -51,11 +59,11 @@ public class ChatController {
                     SELECT *, CASE WHEN sender=? THEN recipient ELSE sender END AS other
                     FROM direct_messages WHERE sender=? OR recipient=?
                 ), latest AS (
-                    SELECT DISTINCT ON (other) other,id,body,sent_at,sender,
+                    SELECT DISTINCT ON (other) other,id,body,media_type,sent_at,sender,
                     count(*) FILTER (WHERE recipient=? AND NOT seen) OVER (PARTITION BY other) AS unread
                     FROM messages ORDER BY other,id DESC
                 )
-                SELECT p.id,p.name,p.handle,p.avatar_url,l.body,l.sent_at,l.sender=? AS mine,l.unread
+                SELECT p.id,p.name,p.handle,p.avatar_url,l.body,l.media_type,l.sent_at,l.sender=? AS mine,l.unread
                 FROM latest l JOIN pets p ON p.user_id=l.other AND p.is_primary ORDER BY l.id DESC
                 """, me, me, me, me, me);
     }
@@ -92,7 +100,7 @@ public class ChatController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil no disponible."));
         UUID other = (UUID) profile.remove("user_id");
         var messages = db.queryForList("""
-                SELECT id,body,sent_at,sender=? AS mine FROM direct_messages
+                SELECT id,body,media_type,sent_at,sender=? AS mine FROM direct_messages
                 WHERE ((sender=? AND recipient=?) OR (sender=? AND recipient=?))
                 AND id<? ORDER BY id DESC LIMIT 40
                 """, me, me, other, other, me, before);
@@ -110,11 +118,51 @@ public class ChatController {
         if (body.isBlank() || body.length() > 2000) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escribe entre 1 y 2000 caracteres.");
         }
+        return insert(me, other, body, null, null);
+    }
+
+    @PostMapping("/{pet}/media")
+    public Map<String,Object> sendMedia(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID pet,
+            @RequestParam MultipartFile file, @RequestParam(defaultValue = "") String caption) {
+        UUID me = user.userId(), other = peer(me, pet);
+        if (!Boolean.TRUE.equals(db.queryForObject("SELECT can_message(?,?)", Boolean.class, me, other)))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No puedes enviar mensajes a este perfil.");
+        if (caption.length() > 2000)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El texto supera los 2000 caracteres.");
+        MediaUpload.validateAndIsVideo(file);
+        UUID id = UUID.randomUUID();
+        storage.storePrivate(id, file);
+        try {
+            return insert(me, other, caption.strip(), id, file.getContentType());
+        } catch (RuntimeException e) {
+            try { storage.removePrivate(id); }
+            catch (RuntimeException cleanup) { e.addSuppressed(cleanup); }
+            throw e;
+        }
+    }
+
+    @GetMapping("/media/{id}")
+    public void download(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable long id,
+            HttpServletResponse response) throws IOException {
+        var media = db.queryForList("""
+                SELECT media_id,media_type FROM direct_messages WHERE id=? AND media_id IS NOT NULL
+                AND (sender=? OR recipient=?)
+                """, id, user.userId(), user.userId()).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Archivo no disponible."));
+        try (var stream = storage.openPrivate((UUID) media.get("media_id"))) {
+            response.setContentType((String) media.get("media_type"));
+            response.setHeader("Cache-Control", "private, no-store");
+            response.setHeader("X-Content-Type-Options", "nosniff");
+            stream.transferTo(response.getOutputStream());
+        }
+    }
+
+    private Map<String,Object> insert(UUID me, UUID other, String body, UUID media, String type) {
         return db.queryForList("""
-                INSERT INTO direct_messages(sender,recipient,body)
-                SELECT ?,?,? WHERE can_message(?,?)
-                RETURNING id,body,sent_at,true AS mine
-                """, me, other, body, me, other).stream().findFirst()
+                INSERT INTO direct_messages(sender,recipient,body,media_id,media_type)
+                SELECT ?,?,?,?,? WHERE can_message(?,?)
+                RETURNING id,body,media_type,sent_at,true AS mine
+                """, me, other, body, media, type, me, other).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "No puedes enviar mensajes a este perfil."));
     }

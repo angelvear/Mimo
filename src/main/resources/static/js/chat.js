@@ -3,8 +3,9 @@ function createDirectChat(api, avatar, escape) {
   const page = document.getElementById('dm');
   const list = el('list'), log = el('log'), history = el('history');
   const search = el('search').querySelector('input');
-  const form = el('compose'), input = form.querySelector('textarea'), send = form.querySelector('button');
+  const form = el('compose'), input = form.querySelector('textarea'), send = form.querySelector('[type=submit]');
   const request = (path, options) => api('/api/chat' + path, options);
+  const media = createChatMedia(el, request, () => input.oninput());
   let active = false, pet, generation = 0, timer, blocked, sending, lastRead, loading;
   const stamp = date => new Date(date).toLocaleString('es-ES', {
     day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'
@@ -31,6 +32,7 @@ function createDirectChat(api, avatar, escape) {
     pet = null;
     lastRead = 0;
     loading = sending = false;
+    media.reset();
     log.replaceChildren();
     el('avatar').replaceChildren();
     el('title').textContent = 'Cargando…';
@@ -102,7 +104,7 @@ function createDirectChat(api, avatar, escape) {
       <button class="dm-person" data-message="${r.id}">
         ${avatar(r.avatar_url,r.name)}
         <span><strong>${escape(r.name)}</strong>
-          <small>${r.mine ? 'Tú: ' : ''}${escape(r.body || '@' + r.handle)}</small>
+          <small>${r.mine ? 'Tú: ' : ''}${escape(r.body || (r.media_type ? (r.media_type.startsWith('video/') ? 'Vídeo' : 'Foto') : '@' + r.handle))}</small>
         </span>
         ${r.unread ? '<span class="dm-count">' + r.unread + '</span>' : ''}
       </button>`).join('') || `<div class="dm-empty"><span class="material-symbols-rounded" aria-hidden="true">forum</span>
@@ -134,6 +136,7 @@ function createDirectChat(api, avatar, escape) {
       item.className = 'dm-bubble' + (m.mine ? ' mine' : '');
       item.dataset.id = m.id;
       item.innerHTML = '<span>' + escape(m.body) + '</span><time>' + stamp(m.sent_at) + '</time>';
+      if (m.media_type) media.render(item, m);
       fragment.append(item);
     }
     if (older) {
@@ -178,6 +181,7 @@ function createDirectChat(api, avatar, escape) {
         const wasHidden = form.hidden;
         form.hidden = blocked || data.unavailable;
         if (wasHidden && !form.hidden) input.oninput();
+        if (form.hidden && media.file) media.clear();
         el('status').textContent = blocked ? 'Has bloqueado los mensajes de este perfil.' :
           data.unavailable ? 'Esta conversación no admite mensajes.' : '';
         append(data.messages);
@@ -227,7 +231,7 @@ function createDirectChat(api, avatar, escape) {
     }
   };
   input.oninput = () => {
-    send.disabled = sending || !input.value.trim();
+    send.disabled = sending || (!media.file && !input.value.trim());
     input.style.height = 'auto';
     input.style.height = input.scrollHeight + 'px';
   };
@@ -240,22 +244,34 @@ function createDirectChat(api, avatar, escape) {
   form.onsubmit = async e => {
     e.preventDefault();
     const body = input.value, epoch = generation, recipient = pet;
-    if (!body.trim() || sending || form.hidden) return;
+    const file = media.file;
+    if ((!body.trim() && !file) || sending || form.hidden) return;
+    el('upload').textContent = '';
     sending = send.disabled = true;
     try {
-      const message = await request('/' + pet,{method:'POST',body:JSON.stringify({body})});
+      let message;
+      if (file) {
+        const data = new FormData();
+        data.append('file',file);
+        data.append('caption',body);
+        media.busy(true);
+        message = await request('/' + pet + '/media',{method:'POST',body:data});
+      } else {
+        message = await request('/' + pet,{method:'POST',body:JSON.stringify({body})});
+      }
       if (epoch !== generation) {
         if (drafts.get(recipient) === body) drafts.delete(recipient);
         return;
       }
       if (input.value === body) input.value = '';
+      if (file) media.clear();
       append([message]);
       updateList();
       input.focus();
     } catch (err) {
-      if (epoch === generation) el('status').textContent = err.message;
+      if (epoch === generation) el('upload').textContent = err.message;
     } finally {
-      if (epoch === generation) { sending = false; input.oninput(); }
+      if (epoch === generation) { sending = false; media.busy(false); input.oninput(); }
     }
   };
   return {

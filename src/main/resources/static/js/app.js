@@ -277,6 +277,7 @@
     }
     const response = await fetch(path, { ...options, headers });
     if (response.status === 204) return null;
+    if (response.ok && headers.Accept === 'image/*,video/*') return response.blob();
 
     let payload = null;
     const contentType = response.headers.get('content-type') || '';

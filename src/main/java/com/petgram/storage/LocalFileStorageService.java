@@ -31,6 +31,36 @@ public class LocalFileStorageService implements StorageService {
         }
     }
 
+    private Path privateFile(UUID id) {
+        return rootDir.resolveSibling("private-chat").resolve(id.toString());
+    }
+
+    @Override
+    public void storePrivate(UUID id, MultipartFile file) {
+        Path path = privateFile(id);
+        try (var in = file.getInputStream()) {
+            Files.createDirectories(path.getParent());
+            Files.copy(in, path);
+        } catch (IOException e) {
+            removePrivate(id);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo guardar el archivo.");
+        }
+    }
+
+    @Override
+    public InputStream openPrivate(UUID id) throws IOException {
+        return Files.newInputStream(privateFile(id));
+    }
+
+    @Override
+    public void removePrivate(UUID id) {
+        try {
+            Files.deleteIfExists(privateFile(id));
+        } catch (IOException e) {
+            throw new IllegalStateException("No se pudo eliminar el archivo privado.", e);
+        }
+    }
+
     @Override
     public String store(MultipartFile file, String folder, boolean video) {
         if (file == null || file.isEmpty()) {

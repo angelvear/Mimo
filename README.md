@@ -22,7 +22,7 @@ Render ejecuta el servicio web Docker. Supabase aloja PostgreSQL y el contenido 
 
 ### Privacidad y almacenamiento
 
-En la primera subida el servidor crea el bucket público mimo-media si no existe. No cambia los permisos de un bucket privado. Las fotos y los vídeos se descargan con su enlace público. No publiques documentos o datos privados. Las escrituras pasan por la aplicación y no requieren una política de escritura pública. Consulta [acceso a buckets](https://supabase.com/docs/guides/storage/buckets/fundamentals) y [claves de servidor](https://supabase.com/docs/guides/getting-started/api-keys). No subas claves al repositorio.
+En la primera subida de contenido público el servidor crea el bucket público mimo-media si no existe. No cambia los permisos de un bucket privado. Las fotos y los vídeos de las publicaciones y las fichas de adopción se descargan con su enlace público. No publiques documentos o datos privados. Las escrituras pasan por la aplicación y no requieren una política de escritura pública. Consulta [acceso a buckets](https://supabase.com/docs/guides/storage/buckets/fundamentals) y [claves de servidor](https://supabase.com/docs/guides/getting-started/api-keys). No subas claves al repositorio.
 
 La configuración inicia un entorno independiente. No importa ni borra datos de Docker o de otra base de Render. Si existe un entorno anterior con datos, planifica su copia y la de sus archivos antes de cambiar el servicio. Las herramientas de administración locales apuntan al PostgreSQL local.
 
@@ -59,3 +59,9 @@ Abre en el navegador: **http://localhost:8085**
 Abre la web HTTPS en Chrome para Android y pulsa Instalar Mimo cuando aparezca o usa el menú del navegador y Añadir a la pantalla de inicio. En Safari para iPhone, usa Compartir y Añadir a pantalla de inicio. Se abre en modo independiente. En desarrollo usa localhost.
 
 El service worker guarda únicamente el logotipo y la página de recuperación sin conexión. El contenido social y las solicitudes requieren Internet. Al cambiar los recursos guardados, incrementa la versión de la caché en sw.js.
+
+### Adjuntos de mensajes privados
+
+El primer envío de un adjunto crea un bucket privado con el nombre de SUPABASE_BUCKET seguido de `-chat` (por defecto `mimo-media-chat`). Mantén ese bucket privado, sin políticas que permitan el acceso directo a clientes. El servidor comprueba la participación en el chat antes de entregar cada archivo y rechaza las subidas si detecta un bucket público al inicializarlo. Con Docker local, los adjuntos se guardan en el volumen petgram_chat separado de uploads.
+
+Cada mensaje admite una foto JPG, PNG o WebP de hasta 10 MB o un vídeo MP4 o WebM de hasta 50 MB, con texto opcional. El chat requiere conexión. Los vídeos se descargan al pulsar el botón de reproducción.

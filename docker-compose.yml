@@ -45,7 +45,9 @@ services:
       SUPABASE_BUCKET: ${SUPABASE_BUCKET:-mimo-media}
     volumes:
       - petgram_uploads:/app/uploads
+      - petgram_chat:/app/private-chat
 
 volumes:
   petgram_pgdata:
   petgram_uploads:
+  petgram_chat:

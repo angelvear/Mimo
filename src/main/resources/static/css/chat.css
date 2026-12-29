@@ -55,7 +55,7 @@
 #dm-status { padding:12px 20px;color:#7e2e20;text-align:center }
 #dm-compose { padding:14px 16px max(14px,env(safe-area-inset-bottom));align-items:flex-end }
 #dm-compose textarea { background:#f6ebe2;border-radius:24px;padding:11px 16px;resize:none;min-height:46px;max-height:120px }
-#dm-compose button { background:var(--md-sys-color-primary);color:white }
+#dm-compose button[type=submit] { background:var(--md-sys-color-primary);color:white }
 #dm-compose button:disabled { opacity:.45 }
 @media(min-width:768px) and (max-width:1000px){
   #dm:not([hidden]) { grid-template-columns:224px minmax(0,1fr) }
@@ -74,4 +74,23 @@
   .dm-head { padding:max(10px,env(safe-area-inset-top)) 8px 10px;gap:8px }
   #dm-title { font-size:20px }
   .dm-mobile.is-active { background:var(--md-sys-color-secondary-container) }
+}
+
+#dm-compose { gap:8px }
+#dm-attach { background:#f6ebe2 }
+#dm-upload:not(:empty) { padding:8px 16px;font-size:14px;color:#7e2e20 }
+#dm-preview { display:flex;align-items:flex-start;justify-content:center;gap:8px;padding:8px;background:#fffaf6 }
+#dm-preview :is(img,video) { max-height:min(20dvh,155px);max-width:100%;border-radius:14px }
+.dm-bubble:has(.dm-media) { width:min(84%,330px);padding:8px }
+.dm-bubble:has(.dm-media) > span:not(:empty) { display:block;margin:6px 6px 0 }
+.dm-media { display:grid;place-items:center;width:100%;height:clamp(140px,30dvh,260px);background:#201c19;border-radius:14px;overflow:hidden;color:white }
+.dm-media img,.dm-media video { width:100%;height:100%;min-height:0;object-fit:contain }
+button.dm-media:has(img) { cursor:zoom-in }
+#dm-viewer { margin:auto;border:0;border-radius:18px;background:#201c19;padding:0;max-width:96vw;max-height:94dvh }
+#dm-viewer::backdrop { background:#170e0bd9 }
+#dm-viewer .dm-icon { position:absolute;right:8px;top:8px;color:white;background:#211911bf }
+#dm-viewer img { max-height:93dvh;max-width:95vw;object-fit:contain }
+@media(max-width:420px) {
+  #dm-compose { padding-inline:8px;gap:5px }
+  #dm-compose textarea { padding-inline:12px }
 }
