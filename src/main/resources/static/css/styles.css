@@ -1222,3 +1222,24 @@ footer .mimo-logo { width: 84px; }
   .sidebar-footer { border-top:1px solid var(--md-sys-color-outline-variant);padding-top:16px }
 }
 @media (min-width:1024px) { .mimo-sidebar { width:272px } }
+
+/* Perfil inicial y alternativas de acceso */
+#view-onboarding header .install-mimo { margin-left:auto;white-space:nowrap }
+.onboarding-intro p { margin-top:8px }
+.onboarding-actions {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin-top:20px;
+}
+.onboarding-actions > * { min-height:48px;padding:10px 12px;text-align:center }
+@media (max-width:539px) {
+  .onboarding-actions { grid-template-columns:1fr;gap:10px }
+  #view-onboarding header { gap:8px }
+  #view-onboarding header .install-mimo { padding-inline:10px;gap:5px;font-size:14px }
+}
+@media (max-width:359px) {
+  #view-onboarding header .mimo-logo { width:80px }
+  #view-onboarding header { padding-inline:12px }
+  #onboarding-heading { font-size:1.75rem }
+}

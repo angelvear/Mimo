@@ -1,4 +1,4 @@
-function createShelterFeed(api, esc, state, toast) {
+function createShelterFeed(api, esc, state, toast, registerAccount) {
   const byId = id => document.getElementById(id);
   const modal = byId('feed-adoption'), content = modal.querySelector('.shelter-fields');
   const error = modal.querySelector('[role=alert]');
@@ -17,10 +17,31 @@ function createShelterFeed(api, esc, state, toast) {
   }
   modal.querySelector('.shelter-head button').onclick = () => modal.close();
   modal.onclose = () => { version++; content.replaceChildren(); animal = account = prefs = null; };
-  byId('register-shelter').onclick = () => open('Registrar una protectora',
-    ui.form('register','<p>Usa un único perfil para todos los animales de tu asociación. Una vez verificada, podrás publicar fichas de adopción desde tus fotos.</p>' +
-    ui.field('name','','','Nombre de la protectora',true) + ui.field('logo','','file','Logo (opcional)') +
-    ui.field('story','','area','Sobre la asociación (opcional)'), 'Crear perfil y solicitar verificación'));
+  byId('register-shelter').onclick = async () => {
+    const current = ++version;
+    open('Registrar una protectora', '<p>Comprobando la cuenta…</p>');
+    try {
+      const profile = await api(endpoint + '/account');
+      if (current !== version || !modal.open) return;
+      if (profile.demo) {
+        open('Cuenta de prueba',
+          '<p>Para registrar una protectora necesitas una cuenta propia. El acceso de prueba no permite enviar solicitudes de verificación.</p>' +
+          '<p>Si usaste Google de prueba, elige otro correo para crear tu cuenta con contraseña.</p>' +
+          '<button type="button" class="primary">Cerrar sesión y crear cuenta</button>');
+        content.querySelector('button').onclick = () => {
+          modal.close();
+          registerAccount();
+        };
+        return;
+      }
+      open('Registrar una protectora',
+        ui.form('register','<p>Usa un único perfil para todos los animales de tu asociación. Una vez verificada, podrás publicar fichas de adopción desde tus fotos.</p>' +
+        ui.field('name','','','Nombre de la protectora',true) + ui.field('logo','','file','Logo (opcional)') +
+        ui.field('story','','area','Sobre la asociación (opcional)'), 'Crear perfil y solicitar verificación'));
+    } catch (err) {
+      if (current === version && modal.open) open('Registrar una protectora', esc(err.message));
+    }
+  };
 
   function identity(p, label) {
     if (p.shelter) return 'Protectora verificada';

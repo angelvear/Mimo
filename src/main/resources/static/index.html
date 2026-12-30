@@ -543,7 +543,7 @@
 
             <div id="google-demo-box" class="hidden bg-surface-container-high rounded-[12px] p-4 space-y-3">
               <label for="input-google-demo-email" class="block text-[0.75rem] leading-[1.4] text-on-surface-variant">
-                Modo local: introduce un correo de Google para entrar o registrarte.
+                Este acceso simula Google. Las cuentas de prueba no pueden registrar protectoras ni solicitar adopciones.
               </label>
               <div class="flex flex-wrap sm:flex-nowrap gap-2">
                 <input id="input-google-demo-email" name="googleDemoEmail" type="email" autocomplete="email" placeholder="nombre@gmail.com" class="m3-field bg-surface-container-lowest flex-1 min-w-0 px-3 py-2.5" />
@@ -599,21 +599,29 @@
         <div class="flex items-center gap-2 text-on-surface">
           <img class="mimo-logo" src="/brand/mimo.svg" width="104" height="32" alt="Mimo" />
         </div>
+        <button type="button" class="install-mimo" data-install><span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Instalar Mimo</button>
         <button type="button" class="account-toggle" aria-label="Menú de cuenta" aria-haspopup="dialog"><span class="material-symbols-rounded" aria-hidden="true">menu</span></button><div class="account-direct"></div>
       </header>
 
       <div class="flex-1 flex items-center justify-center px-4 sm:px-6 py-10 sm:py-16">
         <div class="w-full max-w-[580px]">
-          <div class="space-y-2 pb-6 border-b border-outline-variant">
-            <button type="button" class="install-mimo" data-install><span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Instalar Mimo</button>
-            <a href="/adoptar.html" class="m3-btn-tonal mb-4">Buscar en adopción sin crear una mascota</a>
-            <button type="button" class="m3-btn-outlined" id="register-shelter"><span class="material-symbols-rounded" aria-hidden="true">volunteer_activism</span>Registrar una protectora</button>
+          <div class="onboarding-intro pb-6 border-b border-outline-variant">
             <h1 id="onboarding-heading" tabindex="-1" class="font-display text-[2rem] leading-[1.2] font-medium text-on-surface">
               Presenta a tu mascota
             </h1>
             <p class="text-[0.875rem] leading-[1.45] text-on-surface-variant text-pretty">
               Completa su ficha para crear su perfil en el álbum. Podrás editarla cuando quieras.
             </p>
+            <div class="onboarding-actions">
+              <a href="/adoptar.html" class="m3-btn-tonal">
+                <span class="material-symbols-rounded" aria-hidden="true">pets</span>
+                Adoptar sin añadir mascota
+              </a>
+              <button type="button" class="m3-btn-outlined" id="register-shelter">
+                <span class="material-symbols-rounded" aria-hidden="true">volunteer_activism</span>
+                Registrar una protectora
+              </button>
+            </div>
           </div>
 
           <form id="form-onboarding" class="mt-8 space-y-6">

@@ -1670,7 +1670,12 @@
     }
   }
 
-  const shelters = createShelterFeed(apiFetch, escapeHtml, state, showToast);
+  const shelters = createShelterFeed(apiFetch, escapeHtml, state, showToast, () => {
+    clearSession();
+    $('google-demo-box').classList.add('hidden');
+    $('auth-email').value = $('auth-password').value = '';
+    showAuthView('register');
+  });
   const chat = createDirectChat(apiFetch, renderAvatarHtml, escapeHtml);
   document.addEventListener('DOMContentLoaded', bootstrap);
 })();
