@@ -724,8 +724,8 @@ label[for]:focus-within {
   }
 
   .m3-drawer-item:hover {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
-    color: var(--md-sys-color-on-surface);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
   }
 
   .m3-navbar-item:hover .m3-navbar-pill {
