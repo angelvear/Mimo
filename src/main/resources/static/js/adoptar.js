@@ -1,34 +1,31 @@
 'use strict';
-const $ = s => document.querySelector(s);
+function createAdoptions(request) {
+const root = document.getElementById('adoption-view');
+const $ = s => root.querySelector(s);
+let loadedAt = 0, pending, session = new AbortController(), visit = 0;
 const out = $('#content'), modal = $('dialog');
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon = i => '<span aria-hidden="true" class="material-symbols-rounded">'+i+'</span>';
 const btn = (act,label,i='',primary=false,id='') => `<button type="button" class="${primary?'primary':''}" ${act==="share"?'aria-label="Compartir"':""} data-action="${act}" data-id="${id}">${i?icon(i):''}${label}</button>`;
 const tabs=['Descubrir','Favoritos','Solicitudes','Matches','Protectoras'];
 let tab=0, items=[], requests=[], account={}, prefs={}, historyStack=[], busy=false, timer;
-const token=localStorage.getItem('petgram_jwt');
-const linkId=new URLSearchParams(location.search).get('ficha');
 function notice(msg){
   const n=modal.open?$('dialog [role=alert]'):$('#notice');
   n.hidden=false;n.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>{n.textContent='';n.hidden=true},4500);
 }
 function openBox(title,body){
+  if(root.hidden)return;
   out.querySelectorAll('video').forEach(v=>v.pause());
   modal.innerHTML='<div class="row"><h2 id="heading">'+esc(title)+'</h2>'+btn('close','Cerrar')+'</div>'+body+'<div role="alert"></div>';
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
 }
 async function api(path='',method='GET',data){
-  const headers={Authorization:'Bearer '+token};
-  if(data && !(data instanceof FormData)){headers['Content-Type']='application/json';data=JSON.stringify(data)}
-  const r=await fetch('/api/adoptions'+path,{method,headers,body:data});
-  if(r.status===401){
-    if(linkId) sessionStorage.setItem('mimoFicha',linkId);
-    localStorage.removeItem('petgram_jwt');location.replace('/#adoptar');throw Error('Inicia sesión');
-  }
-  const body=await r.json().catch(()=>null);
-  if(!r.ok)throw Error(body?.error || 'No se pudo completar la operación.');
-  return body;
+  const signal = session.signal;
+  const body = data instanceof FormData ? data : JSON.stringify(data);
+  const result = await request('/api/adoptions'+path,{method,body,signal});
+  signal.throwIfAborted();
+  return result;
 }
 async function load(){
   [account,items,requests]=await Promise.all([api('/account'),api(),api('/requests')]);
@@ -37,7 +34,6 @@ async function load(){
     items.forEach(a=>a.choice=sessionStorage.getItem('mimoDemoChoice:'+a.id));
   }
   prefs=JSON.parse(account.answers||'{}');
-  if (account.verified) $('.mimo-sidebar [data-nav="my-profile"] span').lastChild.textContent='Mi protectora';
   prefs=forSpecies(prefs,prefs.species);
   items.forEach(a=>{
     a.d=JSON.parse(a.details);
@@ -46,6 +42,7 @@ async function load(){
   });
   if(tabs.length===5)tabs.push('Mis fichas');
   render();
+  loadedAt=Date.now();
 }
 const {fields, options, field, form, care, forSpecies, bindCareFields, questionnaire, match, summary, details, listingFields} = adoptionForms(esc,modal,openBox,()=>prefs,()=>account);
 function publisher(a){
@@ -156,11 +153,11 @@ function step(box,delta){
   box.querySelector('.frame').innerHTML=frame(a,i);
   box.querySelector('.counter').textContent=(i+1)+' / '+a.media.length;
 }
-document.addEventListener('click',e=>{
+root.addEventListener('click',e=>{
   const control=e.target.closest('[data-step]');
   if(control)step(control.closest('.gallery'),Number(control.dataset.step));
 });
-document.addEventListener('keydown',e=>{
+root.addEventListener('keydown',e=>{
   if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.target.closest('input,textarea,select,video'))return;
   const box=modal.open?modal.querySelector('.gallery'):out.querySelector('.gallery');
   if(box)step(box,e.key==='ArrowRight'?1:-1);
@@ -313,15 +310,15 @@ async function action(act,id){
 }
 
 async function run(fn){
-  if(busy)return;
+  if(busy || pending)return;
   busy=true;
   try{await fn()}catch(e){if(e.name!=='AbortError')notice(e.message)}finally{busy=false}
 }
-document.addEventListener('click',e=>{
+root.addEventListener('click',e=>{
   const b=e.target.closest('[data-action]');
   if(b)run(()=>action(b.dataset.action,b.dataset.id));
 });
-document.addEventListener('change',e=>{
+root.addEventListener('change',e=>{
   const id=e.target.dataset.status;
   if(id)run(async()=>{
     if(e.target.value==='Adoptado'&&!confirm('¿Marcar como adoptado y cerrar las solicitudes?'))return render();
@@ -384,54 +381,45 @@ function swipe(a){
     }
   };
 }
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-run(async()=>{
-  await load();
-  const direct=linkId||sessionStorage.getItem('mimoFicha');
-  sessionStorage.removeItem('mimoFicha');
-  if(location.hash==='#panel'){ tab=5; render(); }
+
+async function show(panel, direct) {
+  const current = ++visit;
+  if(panel)tab=5;
+  if(!loadedAt || Date.now()-loadedAt>30000 || direct || panel){
+    try {
+      const owner=session;
+      pending ??= load().finally(()=>{if(session===owner)pending=null});
+      await pending;
+    } catch(error) {
+      if(current===visit && error.name!=='AbortError'){
+        out.innerHTML=empty(esc(error.message)+btn('reload','Reintentar'));
+      }
+      return;
+    }
+  }
+  if(current!==visit || root.hidden)return;
   if(direct){
-    const a=items.find(a=>a.id===direct);
-    if(a)showDetail(a);else notice('La ficha ya no está disponible.');
-  }
-});
-
-async function accountApi(path,options={}) {
-  const response=await fetch(path,{...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
-  if(response.status===401) location.replace('/');
-  if(!response.ok) throw Error('No se pudo actualizar la privacidad. Inténtalo de nuevo.');
-  return response.json();
-}
-
-setupAccountMenu(accountApi,()=>{
-  localStorage.removeItem('petgram_jwt');
-  location.replace('/');
-});
-
-const drawerScreen = matchMedia('(min-width:768px)');
-let badgeTimer;
-function updateDrawer() {
-  clearTimeout(badgeTimer);
-  if (!token || document.hidden || !drawerScreen.matches) return;
-  accountApi('/api/pets/following').then(pets => {
-    $('#nav-favorites-badge').textContent = pets.length;
-  }).catch(() => { $('#nav-favorites-badge').textContent = ''; });
-  refreshUnread();
-}
-async function refreshUnread() {
-  try {
-    const count = await accountApi('/api/chat/unread');
-    const badge = $('.mimo-sidebar .dm-count');
-    badge.hidden = !count;
-    badge.textContent = count > 99 ? '99+' : count;
-  } catch {
-    // Conserva el último contador si se pierde la conexión.
-  }
-  if (!document.hidden && drawerScreen.matches) {
-    clearTimeout(badgeTimer);
-    badgeTimer = setTimeout(refreshUnread,30000);
+    const animal=items.find(a=>a.id===direct);
+    if(animal)showDetail(animal);else notice('La ficha ya no está disponible.');
   }
 }
-drawerScreen.addEventListener('change',updateDrawer);
-document.addEventListener('visibilitychange',updateDrawer);
-updateDrawer();
+function leave(){
+  ++visit;
+  modal.close();
+  root.querySelectorAll('video').forEach(video=>video.pause());
+  $('#notice').hidden=true;
+}
+function reset(){
+  leave();
+  session.abort();
+  session=new AbortController();
+  pending=null;
+  loadedAt=tab=0;
+  account={};prefs={};items=[];requests=[];historyStack=[];
+  releaseFiles();
+  modal.replaceChildren();
+  $('main nav').replaceChildren();
+  out.textContent='Buscando compañeros…';
+}
+return {show,leave,reset,invalidate(){loadedAt=0}};
+}

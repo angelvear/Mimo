@@ -265,6 +265,27 @@
     });
   }
 
+  // Solo las lecturas de Inicio, Favoritos y el último perfil se reutilizan.
+  const recent = new Map();
+  let renderedSection = null;
+
+  function invalidatePosts() {
+    recent.clear();
+    renderedSection = null;
+  }
+
+  function sectionRequest(key, url) {
+    const cached = recent.get(key);
+    if (cached?.url === url && Date.now() - cached.time < 30000) return cached;
+    const entry = {url, time: Date.now()};
+    entry.result = apiFetch(url).catch(error => {
+      if (recent.get(key) === entry) recent.delete(key);
+      throw error;
+    });
+    recent.set(key, entry);
+    return entry;
+  }
+
   // Cliente HTTP con JWT
   async function apiFetch(path, options = {}) {
     const headers = { ...(options.headers || {}) };
@@ -275,6 +296,11 @@
       headers['Content-Type'] = 'application/json';
     }
     const response = await fetch(path, { ...options, headers });
+    if (response.ok && options.method && options.method !== 'GET' &&
+        /^\/api\/(posts|pets|adoptions)(?:\/|$)/.test(path)) {
+      invalidatePosts();
+      if (path.startsWith('/api/adoptions')) adoptions.invalidate();
+    }
     if (response.status === 204) return null;
     if (response.ok && headers.Accept === 'image/*,video/*') return response.blob();
 
@@ -308,7 +334,14 @@
     $('modal-confirm-delete').close();
     album.close();
     chat.stop();
-    if (state.activeTab === 'messages') history.replaceState(null, '', '/');
+    adoptions.reset();
+    invalidatePosts();
+    ++streamVersion;
+    history.replaceState(null, '', '/');
+    $('adoption-view').hidden = true;
+    $('posts-stream').replaceChildren();
+    $('profile-section').replaceChildren();
+    $('nav-favorites-badge').textContent = '';
     $('account-dialog')?.close();
     state.token = null;
     state.user = null;
@@ -364,11 +397,11 @@
   async function showMainAppView(initialTab = 'feed') {
     hideAllRootViews();
     $('view-app').classList.remove('hidden');
-    chat.start();
+    if (state.myPet) chat.start();
     window.scrollTo({ top: 0, behavior: 'auto' });
     const version = ++streamVersion;
-    await refreshSidebarData();
-    if (version === streamVersion) await switchTab(initialTab);
+    if (state.myPet) await refreshSidebarData();
+    if (version === streamVersion) await switchTab(initialTab, routePet(), false);
   }
 
   // =========================================================
@@ -517,13 +550,12 @@
 
   async function handlePostLogin(session) {
     saveSession(session);
-    if (location.hash === "#adoptar") { location.replace("/adoptar.html"); return; }
+    if (isAdoptionRoute()) return showMainAppView('adopt');
     if (!session.hasPetProfile) {
       showOnboardingView();
       showToast('Cuenta creada. Completa la ficha de tu mascota.');
     } else {
-      const section = new URLSearchParams(location.search).get('section');
-      await showMainAppView(section === 'messages' ? 'messages' : 'feed');
+      await showMainAppView(routeTab());
     }
   }
 
@@ -639,26 +671,59 @@
     favTab.setAttribute('aria-selected', String(isFav));
   }
 
-  async function switchTab(tab, optionalPetId = null) {
-    if (state.activeTab !== tab && innerWidth < 768) window.scrollTo({top:0,behavior:'instant'});
+  function isAdoptionRoute() {
+    return location.pathname === '/adoptar.html' || location.hash === '#adoptar';
+  }
+
+  function routePet() {
+    const id = new URLSearchParams(location.search).get('pet');
+    return /^[a-f0-9-]{36}$/i.test(id || '') ? id : null;
+  }
+
+  function routeTab() {
+    if (isAdoptionRoute()) return 'adopt';
+    const section = new URLSearchParams(location.search).get('section');
+    if (section === 'pet-profile' && routePet()) return section;
+    return ['favorites','my-profile','messages'].includes(section) ? section : 'feed';
+  }
+
+  async function switchTab(tab, optionalPetId = null, push = true) {
     const messages = tab === 'messages';
-    if (state.activeTab === 'messages' && !messages) {
-      chat.leave();
-      history.replaceState(null, '', '/');
+    const adopting = tab === 'adopt';
+    const panel = adopting && optionalPetId === 'panel';
+    if (push) {
+      const url = adopting ? '/adoptar.html' + (panel ? '#panel' : '')
+        : tab === 'feed' ? '/' : '/?section=' + tab + (tab === 'pet-profile' ? '&pet=' + encodeURIComponent(optionalPetId) : '');
+      if (url !== location.pathname + location.search + location.hash) {
+        history.pushState({petId:optionalPetId}, '', url);
+      }
     }
+    if (state.activeTab !== tab) window.scrollTo({top:0,behavior:'instant'});
+    if (state.activeTab === 'messages' && !messages) chat.leave();
+    if (state.activeTab === 'adopt') adoptions.leave();
     album.close();
     ++streamVersion;
+    if (!state.myPet && !adopting) {
+      showOnboardingView();
+      return;
+    }
     state.activeTab = tab;
-    $('social-page').classList.toggle('hidden', messages);
-    document.querySelector('#view-app .skip-link').href = messages ? '#dm-heading' : '#main-content';
+    $('adoption-view').hidden = !adopting;
+    $('social-page').classList.toggle('hidden', messages || adopting);
+    document.querySelector('#view-app .skip-link').href = messages ? '#dm-heading' : adopting ? '#adoption-view' : '#main-content';
     document.querySelectorAll('[data-inbox]').forEach(button => {
       button.classList.toggle('is-active', messages);
       if (messages) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     });
+    if (adopting) {
+      document.title = 'Encuentra a tu compañero | Mimo';
+      updateNavHighlight();
+      await adoptions.show(panel || location.hash === '#panel', new URLSearchParams(location.search).get('ficha'));
+      return;
+    }
     if (messages) {
       document.title = 'Mensajes | Mimo';
-      history.replaceState(null, '', '/?section=messages');
       updateNavHighlight();
       chat.show(optionalPetId);
       return;
@@ -732,16 +797,20 @@
   async function loadFeed(feedType, petId) {
     const version = ++streamVersion;
     const stream = $('posts-stream');
-    stream.innerHTML = `<div class="py-16 text-center text-[0.875rem] text-on-surface-variant">Cargando fotografías…</div>`;
     try {
       let url = `/api/posts?feed=${encodeURIComponent(feedType)}`;
       if (petId) {
         url += `&petId=${encodeURIComponent(petId)}`;
       }
-      const posts = await apiFetch(url);
+      const entry = sectionRequest(feedType, url);
+      if (renderedSection === entry) return;
+      renderedSection = null;
+      stream.innerHTML = '<div class="py-16 text-center text-on-surface-variant">Cargando fotografías…</div>';
+      const posts = await entry.result;
       if (version !== streamVersion) return;
       state.posts = posts;
       renderPostsStream(feedType);
+      renderedSection = entry;
     } catch (err) {
       if (version !== streamVersion) return;
       stream.innerHTML = `<div role="alert" class="m3-error-banner px-4 py-3">${escapeHtml(err.message)}</div>`;
@@ -918,15 +987,21 @@
   // =========================================================
   async function loadAndRenderPetProfile(petId) {
     const version = ++streamVersion;
-    if (!$('profile-post').open) $('posts-stream').replaceChildren();
     $('feed-header-box').classList.add('hidden');
     $('favorites-strip-container').classList.add('hidden');
     const profileSection = $('profile-section');
     profileSection.classList.remove('hidden');
+    const entry = sectionRequest('profile', `/api/pets/${petId}`);
+    if (renderedSection === entry) {
+      document.title = entry.title;
+      return;
+    }
+    renderedSection = null;
+    if (!$('profile-post').open) $('posts-stream').replaceChildren();
     profileSection.innerHTML = `<div class="py-12 text-center text-[0.875rem] text-on-surface-variant">Cargando perfil…</div>`;
 
     try {
-      const detail = await apiFetch(`/api/pets/${petId}`);
+      const detail = await entry.result;
       if (version !== streamVersion) return;
       const p = detail.pet;
       state.posts = detail.posts;
@@ -993,6 +1068,8 @@
 
 
       renderPostsStream('profile');
+      entry.title = document.title;
+      renderedSection = entry;
     } catch (err) {
       if (version !== streamVersion) return;
       profileSection.innerHTML = `<div role="alert" class="m3-error-banner px-4 py-3">${escapeHtml(err.message)}</div>`;
@@ -1223,6 +1300,7 @@
   }
 
   function openNewPostModal() {
+    if (!state.myPet) return switchTab('my-profile');
     $('form-new-post').reset();
     shelters.prepare(state.myPet);
     $('post-image-preview').classList.add('hidden');
@@ -1276,9 +1354,8 @@
       loginAsBrunoDemo($('btn-hero-demo'), 'Explorar ahora con la cuenta de prueba de Bruno', $('btn-hero-demo-label'));
     });
     $('btn-back-to-landing').addEventListener('click', () => {
-      if (location.hash === '#adoptar') {
-        history.replaceState(null, '', location.pathname);
-        sessionStorage.removeItem('mimoFicha');
+      if (isAdoptionRoute()) {
+        history.replaceState(null, '', '/');
       }
       showLandingView();
     });
@@ -1399,6 +1476,29 @@
     $('view-app').addEventListener('click', event => {
       const target = event.target.closest('[data-inbox], [data-message]');
       if (target) switchTab('messages', target.dataset.message || null);
+    });
+
+    // Los enlaces compartidos siguen funcionando como URL normales en una pestaña nueva.
+    document.addEventListener('click', event => {
+      const link = event.target.closest('a[href^="/adoptar.html"]');
+      if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      $('feed-adoption').close();
+      if (!state.token) {
+        history.pushState(null, '', link.href);
+        showAuthView('login');
+      } else if ($('view-app').classList.contains('hidden')) {
+        history.pushState(null, '', link.href);
+        showMainAppView('adopt');
+      } else switchTab('adopt', link.hash === '#panel' ? 'panel' : null);
+    });
+    window.addEventListener('popstate', event => {
+      if (!state.token) return isAdoptionRoute() ? showAuthView('login') : showLandingView();
+      if (!state.myPet && isAdoptionRoute()) return showMainAppView('adopt');
+      const route = event.state;
+      if (state.activeDialogId) closeDialog(state.activeDialogId);
+      document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+      switchTab(routeTab(), route?.petId || routePet(), false);
     });
 
     // Navegación lateral e inferior
@@ -1629,7 +1729,7 @@
     await loadAuthConfig();
 
     if (!state.token) {
-      if (location.hash === "#adoptar") showAuthView("login");
+      if (isAdoptionRoute()) showAuthView("login");
       else showLandingView();
       return;
     }
@@ -1638,12 +1738,11 @@
       const session = await apiFetch('/api/auth/me');
       state.user = session.user;
       state.myPet = session.pet;
-      if (!session.hasPetProfile) {
+      if (!session.hasPetProfile && !isAdoptionRoute()) {
         showOnboardingView();
       } else {
         const section = new URLSearchParams(location.search).get('section');
-        await showMainAppView(['favorites','my-profile','messages'].includes(section) ? section : 'feed');
-        if (section && section !== 'messages') history.replaceState(null, '', '/');
+        await showMainAppView(routeTab());
         if (section === 'publish') openNewPostModal();
       }
     } catch (_) {
@@ -1658,6 +1757,7 @@
     $('auth-email').value = $('auth-password').value = '';
     showAuthView('register');
   });
+  const adoptions = createAdoptions(apiFetch);
   const album = createProfileAlbum(state, renderPostCardHtml, escapeHtml);
   const chat = createDirectChat(apiFetch, renderAvatarHtml, escapeHtml);
   document.addEventListener('DOMContentLoaded', bootstrap);

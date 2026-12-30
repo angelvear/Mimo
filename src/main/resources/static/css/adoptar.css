@@ -1,13 +1,15 @@
-*{box-sizing:border-box}
-body{margin:0;--brick:#7e2e20;--sand:#ebcdbb;--line:#dfcfc2;line-height:1.45}
-header{background:#fffaf6;border-bottom:1px solid var(--line)}
-header .row,main{max-width:970px;margin:auto;padding:14px 24px}
+#adoption-view {
+  flex:1;min-width:0;--brick:#7e2e20;--sand:#ebcdbb;--line:#dfcfc2;line-height:1.45;
+  dialog { margin:auto }
+  h3 { font-size:1.17em }
+  #notice { z-index:40;bottom:100px }
+main{max-width:970px;margin:auto;padding:14px 24px}
 main{padding-bottom:72px}
 .row,.actions,main nav,button,.tag{display:flex;align-items:center;gap:8px}
 .row{justify-content:space-between}
-:where(header,main,dialog,.mobile-nav-dock) a,button{font:inherit;color:var(--brick);font-weight:500;cursor:pointer;text-decoration:none}
-:where(main,dialog,header) button{border:1px solid var(--line);border-radius:26px;background:#fffcf9;justify-content:center;min-height:44px;padding:8px 15px;font-size:14px}
-:where(header,main,dialog) button:hover,:where(header,main,dialog) a:hover{background:#f4e3d8}
+:where(main,dialog) a,button{font:inherit;color:var(--brick);font-weight:500;cursor:pointer;text-decoration:none}
+:where(main,dialog) button{border:1px solid var(--line);border-radius:26px;background:#fffcf9;justify-content:center;min-height:44px;padding:8px 15px;font-size:14px}
+:where(main,dialog) button:hover,:where(main,dialog) a:hover{background:#f4e3d8}
 button:disabled{opacity:.5;cursor:default}
 .primary,main nav [aria-current]{background:var(--brick);color:white;border-color:transparent}
 .primary:hover,main nav [aria-current]:hover{background:#642316}
@@ -51,8 +53,7 @@ form button.primary{width:100%;margin-top:14px}
 #notice:not([hidden]),dialog[open] [role=alert]:not(:empty){position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#382922;color:white;padding:12px 20px;border-radius:18px;max-width:90%;width:max-content}
 dialog[open] [role=alert]:not(:empty){position:sticky;transform:none;width:auto}
 @media(max-width:720px){
-header .row,main{padding:10px 14px}
-header img{width:84px}
+main{padding:10px 14px}
 .wide{display:none}
 .card{display:block;border-radius:20px}
 .photo{min-height:0;height:clamp(205px,34dvh,350px)}
@@ -74,25 +75,16 @@ dialog{padding:16px}
 
 @media(max-width:720px){nav button{font-size:12px;padding-inline:9px}.photo{height:clamp(195px,32dvh,350px)}.info .tags{margin:5px 0 10px}.actions{margin:0}.info h2{margin:3px 0}.card{margin-bottom:0}.info>button{min-height:38px}.wide{display:none}}
 
-.adoption-page .mobile-nav-dock { display:none }
 @media(max-width:767.98px) {
-  .adoption-page main { padding-bottom:calc(118px + env(safe-area-inset-bottom)) }
-  .adoption-page .mobile-nav-dock {
-    display:flex;justify-content:center;position:fixed;inset:auto 0 0;
-    z-index:5;pointer-events:none;padding-inline:16px;
-  }
-  .adoption-page .mobile-nav-bar {
-    display:grid;gap:0;
-    margin:0;padding:6px 10px;width:100%;max-width:420px;pointer-events:auto;
-  }
+  main { padding-bottom:calc(118px + env(safe-area-inset-bottom)) }
   .card + .actions {
     position:sticky;
     bottom:calc(86px + env(safe-area-inset-bottom));
     z-index:2;
   }
   .card + .actions + .hint{padding-inline:12px}
-  .adoption-page .photo { height:clamp(170px,23dvh,310px) }
-  .adoption-page .info p { display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden }
+  .photo { height:clamp(170px,23dvh,310px) }
+  .info p { display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden }
 }
 
 .publish-pet{margin-left:auto;white-space:nowrap}
@@ -125,14 +117,9 @@ dialog .gallery .frame{height:min(38vh,360px)}
 .photo:has(.counter)>.tag{top:12px;left:9px;font-size:11px;padding:6px 8px}
 @media(max-width:420px){.photo:has(.counter)>button .wide{display:none}}
 
-.mimo-sidebar a { text-decoration:none }
-.mimo-sidebar button { font-family:inherit;cursor:pointer }
-.mimo-sidebar .account-direct button { border:none }
 @media (min-width:768px) {
-  .adoption-page { display:flex;min-height:100dvh }
-  .adoption-page header,.adoption-page main>[data-install] { display:none !important }
-  .adoption-page main { min-width:0;flex:1;margin:0 auto;padding-top:24px }
-  .adoption-page main nav { flex-wrap:wrap }
+  main { min-width:0;flex:1;margin:0 auto;padding-top:24px }
+  main nav { flex-wrap:wrap }
 }
 @media (min-width:768px) and (max-width:999px) {
   main>.row:first-child { flex-wrap:wrap }
@@ -147,4 +134,5 @@ dialog .gallery .frame{height:min(38vh,360px)}
   .info h2 { font-size:28px;margin:3px 0 }
   .card + .actions { display:grid;grid-template-columns:repeat(4,1fr);gap:8px }
   .card + .actions button { flex-direction:column;gap:4px;padding:8px 4px }
+}
 }
