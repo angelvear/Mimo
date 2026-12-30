@@ -2,6 +2,14 @@
 
 Red social estilo Instagram centrada en mascotas, construida con **Spring Boot 3 (API REST + JWT)**, **PostgreSQL (Flyway)** y **HTML5 + Tailwind CSS + Vanilla JS**.
 
+## Carpetas de protectoras
+
+En el perfil de una protectora registrada, abre **Publicaciones → Nueva carpeta** y escribe el nombre del animal. Para organizar publicaciones existentes, pulsa **Seleccionar**, marca las fotos y elige **Mover**. El filtro **Todas** muestra el álbum completo. **Sin carpeta** incluye las fotos anteriores a esta función y las que se han sacado de una carpeta.
+
+Cada publicación puede estar en una carpeta. En **Nueva foto** puedes elegirla o crearla, también si publicas una ficha de adopción. Solo la cuenta de la protectora ve las carpetas. Las fotos siguen siendo públicas y conservan sus comentarios, me gusta y etiquetas de adopción al moverlas o eliminar la carpeta.
+
+La migración V9 requiere PostgreSQL 15 o posterior. Se aplica al arrancar con Flyway.
+
 ## Render y Supabase
 
 Render ejecuta el servicio web Docker. Supabase aloja PostgreSQL y el contenido multimedia. Spring Boot mantiene la autenticación de los usuarios de Mimo.

@@ -206,6 +206,7 @@ public class PetService {
                 followed,
                 mine,
                 shelter.isPresent(),
+                mine && (shelter.isPresent() || petRepository.hasShelter(pet.getUser().getId())),
                 pet.getCreatedAt()
         );
     }

@@ -76,7 +76,7 @@ function createShelterFeed(api, esc, state, toast, registerAccount) {
     form.querySelectorAll('input[type=checkbox][name]').forEach(x=>data[x.name]=x.checked);
     return data;
   }
-  async function publish(form, photo, sourcePost) {
+  async function publish(form, photo, sourcePost, folderId) {
     const data = new FormData(), info = values(form);
     for (const key of ['name','species','age','city','story']) {
       data.set(key,info[key]);
@@ -87,6 +87,7 @@ function createShelterFeed(api, esc, state, toast, registerAccount) {
     data.set('publisher','shelter');
     if (sourcePost) data.set('sourcePost',sourcePost);
     else {
+      if (folderId) data.set('folderId',folderId);
       data.set('photo',photo);
       data.set('caption',byId('post-caption-input').value);
     }

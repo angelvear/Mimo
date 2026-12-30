@@ -66,3 +66,28 @@ body:has(:is(#profile-post,.album-confirm)[open]) { overflow:hidden }
   .album-toolbar { padding-inline:12px 6px;gap:0 }
   #album-position { font-size:14px }
 }
+
+/* Organización privada de la protectora */
+.folder-tools { margin-bottom:16px; color:var(--md-sys-color-on-surface-variant); font-size:14px }
+.folder-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.folder-row + .folder-row { margin-top:10px }
+.folder-tools [role=status] { margin-top:8px; color:var(--md-sys-color-primary) }
+.folder-row p { flex:1; min-width:105px; font-size:13px }
+.folder-row select { flex:1; min-width:86px; max-width:100% }
+.folder-row .m3-btn-outlined { margin-left:auto }
+.folder-row .m3-btn-text { padding-inline:8px }
+#upload-folder .folder-row { margin-top:6px }
+.folder-row select, #folder-body .m3-field { min-height:44px; padding:8px 10px; background:var(--md-sys-color-surface-container-lowest); font-size:16px }
+#folder-dialog { margin:auto; width:min(92vw,400px); padding:24px; border-radius:24px; background:var(--md-sys-color-surface-container-low); color:var(--md-sys-color-on-surface) }
+#folder-dialog::backdrop { background:var(--md-sys-color-scrim) }
+#folder-dialog .folder-row { justify-content:flex-end }
+#folder-body { margin:18px 0; font-size:14px }
+#folder-body .m3-field { display:block; margin-top:6px; width:100% }
+#folder-dialog [role=alert]:not(:empty) { margin-bottom:12px; color:var(--md-sys-color-error); font-size:14px }
+.album-tile[aria-pressed]::after {
+  content:""; position:absolute; top:8px; right:8px; width:24px; height:24px;
+  border:2px solid white; border-radius:50%; background:#28160766; color:white;
+  display:grid; place-items:center; font-size:16px; line-height:1;
+}
+.album-tile[aria-pressed=true]::after { content:"✓"; background:var(--md-sys-color-primary) }
+.album-tile[aria-pressed=true] { outline:3px solid var(--md-sys-color-primary); outline-offset:-3px }

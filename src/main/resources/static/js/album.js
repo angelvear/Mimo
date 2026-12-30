@@ -1,4 +1,4 @@
-function createProfileAlbum(state, renderCard, escape) {
+function createProfileAlbum(folders, renderCard, escape) {
   const stream = document.getElementById('posts-stream');
   const dialog = document.getElementById('profile-post');
   const content = document.getElementById('album-content');
@@ -22,11 +22,17 @@ function createProfileAlbum(state, renderCard, escape) {
     tile.classList.toggle('liked',post.likedByMe);
   }
 
+  let posts = [];
   function render() {
+    posts = folders.visible();
+    if (!posts.length) {
+      stream.innerHTML = '<p class="text-sm text-center py-8">Esta carpeta está vacía. Selecciona fotos en «Todas» para moverlas aquí.</p>';
+      return;
+    }
     // Mantener los botones originales para devolver el foco al cerrar la publicación.
     const tiles = stream.querySelectorAll('[data-thumbnail]');
-    if (tiles.length !== state.posts.length || state.posts.some((p,i) => tiles[i].dataset.thumbnail !== p.id)) {
-      stream.innerHTML = '<div class="profile-album">' + state.posts.map(post => `
+    if (tiles.length !== posts.length || posts.some((p,i) => tiles[i].dataset.thumbnail !== p.id)) {
+      stream.innerHTML = '<div class="profile-album">' + posts.map(post => `
         <button type="button" class="album-tile${post.likedByMe ? ' liked' : ''}"
                 data-thumbnail="${post.id}" aria-haspopup="dialog" aria-label="${escape(label(post))}">
           <img loading="lazy" decoding="async" src="${escape(post.imageUrl)}" alt="">
@@ -37,20 +43,21 @@ function createProfileAlbum(state, renderCard, escape) {
           </span>
         </button>`).join('') + '</div>';
     } else {
-      state.posts.forEach(updateStats);
+      posts.forEach(updateStats);
     }
+    folders.markSelection();
     if (dialog.open) display(selected);
   }
 
   function display(id) {
-    const index = state.posts.findIndex(post => post.id === id);
+    const index = posts.findIndex(post => post.id === id);
     if (index < 0) return;
     const input = content.querySelector('input');
     const focused = input && document.activeElement === input;
     if (input) drafts.set(selected, input.value);
     const same = selected === id;
     selected = id;
-    const post = state.posts[index];
+    const post = posts[index];
     const current = content.querySelector('.post-discussion');
     if (same && current) {
       // Conservar la imagen y el formulario al actualizar los comentarios.
@@ -70,17 +77,17 @@ function createProfileAlbum(state, renderCard, escape) {
       field.placeholder = 'Añade un comentario…';
       field.value = drafts.get(id) || '';
     }
-    document.getElementById('album-position').textContent = 'Publicación ' + (index + 1) + ' de ' + state.posts.length;
+    document.getElementById('album-position').textContent = 'Publicación ' + (index + 1) + ' de ' + posts.length;
     prev.disabled = index === 0;
-    next.disabled = index === state.posts.length - 1;
-    prev.hidden = next.hidden = state.posts.length === 1;
+    next.disabled = index === posts.length - 1;
+    prev.hidden = next.hidden = posts.length === 1;
     if (!dialog.open) dialog.showModal();
     content.scrollTop = 0;
   }
 
   function move(direction) {
-    const i = state.posts.findIndex(p => p.id === selected);
-    const post = state.posts[i + direction];
+    const i = posts.findIndex(p => p.id === selected);
+    const post = posts[i + direction];
     if (post) display(post.id);
   }
 
@@ -93,7 +100,7 @@ function createProfileAlbum(state, renderCard, escape) {
 
   stream.addEventListener('click', event => {
     const tile = event.target.closest('[data-thumbnail]');
-    if (tile) display(tile.dataset.thumbnail);
+    if (tile && !folders.toggle(tile.dataset.thumbnail)) display(tile.dataset.thumbnail);
   });
   prev.onclick = () => move(-1);
   next.onclick = () => move(1);

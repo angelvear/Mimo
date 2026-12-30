@@ -23,11 +23,15 @@ public final class PetDtos {
             boolean followedByMe,
             boolean mine,
             boolean shelter,
+            boolean canManageFolders,
             Instant createdAt
     ) {}
 
+    public record Folder(UUID id, String name) {}
+
     public record PetDetailResponse(
             PetSummary pet,
-            List<PostDtos.PostItem> posts
+            List<PostDtos.PostItem> posts,
+            List<Folder> folders
     ) {}
 }

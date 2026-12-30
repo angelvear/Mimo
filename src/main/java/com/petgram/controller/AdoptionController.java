@@ -3,6 +3,7 @@ package com.petgram.controller;
 import com.petgram.security.AuthenticatedUser;
 import com.petgram.storage.StorageService;
 import com.petgram.service.PetService;
+import com.petgram.service.FolderService;
 import com.petgram.storage.AdoptionGallery;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
@@ -29,8 +30,10 @@ public class AdoptionController {
     private final ObjectMapper mapper;
 
     private final PetService pets;
+    private final FolderService folders;
 
-    public AdoptionController(JdbcTemplate db, StorageService storage, ObjectMapper mapper, PetService pets) {
+    public AdoptionController(JdbcTemplate db, StorageService storage, ObjectMapper mapper, PetService pets, FolderService folders) {
+        this.folders = folders;
         this.pets = pets;
         this.mapper = mapper;
         this.db = db;
@@ -102,6 +105,7 @@ public class AdoptionController {
     @PostMapping
     public Map<String,UUID> publish(@AuthenticationPrincipal AuthenticatedUser user, @Valid @ModelAttribute Listing listing,
                         @RequestParam(required=false) List<MultipartFile> photo, @RequestPart JsonNode details,
+                        @RequestParam(required=false) UUID folderId,
                         @RequestParam(required=false) UUID sourcePost, @RequestParam(required=false) String caption,
                         @RequestParam(defaultValue="individual") String publisher) {
         requirePersonalAccount(user);
@@ -111,6 +115,7 @@ public class AdoptionController {
         if ("shelter".equals(publisher) && !Boolean.TRUE.equals(account(user).get("verified")))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Se requiere una protectora verificada.");
         boolean shelter = "shelter".equals(publisher);
+        if (shelter && sourcePost == null) folders.requireFolder(user.userId(),folderId);
         if (sourcePost != null && !shelter)
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo una protectora puede vincular publicaciones.");
         if (caption != null && caption.length() > 1000)
@@ -136,9 +141,9 @@ public class AdoptionController {
             check(db.update("UPDATE posts SET adoption_id=? WHERE id=? AND adoption_id IS NULL",listingId,sourcePost));
         } else if (shelter) {
             check(db.update("""
-                INSERT INTO posts(id,pet_id,image_url,caption,adoption_id)
-                SELECT gen_random_uuid(),id,?,?,? FROM pets WHERE user_id=? AND is_primary
-                """,url, caption == null || caption.isBlank() ? listing.story() : caption.strip(), listingId,user.userId()));
+                INSERT INTO posts(id,pet_id,image_url,caption,adoption_id,folder_id)
+                SELECT gen_random_uuid(),id,?,?,?,? FROM pets WHERE user_id=? AND is_primary
+                """,url, caption == null || caption.isBlank() ? listing.story() : caption.strip(), listingId,folderId,user.userId()));
         }
         return Map.of("id",listingId);
     }

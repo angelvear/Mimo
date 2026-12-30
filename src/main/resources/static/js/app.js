@@ -334,6 +334,7 @@
     $('modal-confirm-delete').close();
     album.close();
     chat.stop();
+    folders.reset();
     adoptions.reset();
     invalidatePosts();
     ++streamVersion;
@@ -707,6 +708,7 @@
       showOnboardingView();
       return;
     }
+    folders.cancelSelection();
     state.activeTab = tab;
     $('adoption-view').hidden = !adopting;
     $('social-page').classList.toggle('hidden', messages || adopting);
@@ -1067,6 +1069,7 @@
       }
 
 
+      folders.mount(profileSection, detail);
       renderPostsStream('profile');
       entry.title = document.title;
       renderedSection = entry;
@@ -1303,6 +1306,7 @@
     if (!state.myPet) return switchTab('my-profile');
     $('form-new-post').reset();
     shelters.prepare(state.myPet);
+    folders.prepareUpload();
     $('post-image-preview').classList.add('hidden');
     $('post-image-placeholder').classList.remove('hidden');
     $('new-post-error').classList.add('hidden');
@@ -1558,10 +1562,11 @@
         const resizedFile = await resizeImageKeepingFullFrame(rawFile, 1600);
         const fd = new FormData();
         fd.append('image', resizedFile);
+        if (folders.uploadId()) fd.append('folderId', folders.uploadId());
         fd.append('caption', $('post-caption-input').value.trim());
 
         if ($('offer-adoption').checked && state.myPet.shelter) {
-          await shelters.publish(e.target, resizedFile);
+          await shelters.publish(e.target, resizedFile, null, folders.uploadId());
         } else {
           await apiFetch('/api/posts', { method: 'POST', body: fd });
         }
@@ -1594,6 +1599,7 @@
 
     // Escape y Tab trap en diálogos activos
     document.addEventListener('keydown', (e) => {
+      if ($('folder-dialog').open) return;
       trapFocusInActiveDialog(e);
       if (e.key === 'Escape') {
         if (!$('modal-new-post').classList.contains('hidden')) {
@@ -1758,7 +1764,8 @@
     showAuthView('register');
   });
   const adoptions = createAdoptions(apiFetch);
-  const album = createProfileAlbum(state, renderPostCardHtml, escapeHtml);
+  const folders = createPhotoFolders(state, apiFetch, escapeHtml, () => renderPostsStream('profile'));
+  const album = createProfileAlbum(folders, renderPostCardHtml, escapeHtml);
   const chat = createDirectChat(apiFetch, renderAvatarHtml, escapeHtml);
   document.addEventListener('DOMContentLoaded', bootstrap);
 })();

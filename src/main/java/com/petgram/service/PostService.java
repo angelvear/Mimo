@@ -36,9 +36,11 @@ public class PostService {
     private final PetService petService;
     private final StorageService storageService;
 
+    private final FolderService folders;
     private final NamedParameterJdbcTemplate db;
 
     public PostService(
+            FolderService folders,
             NamedParameterJdbcTemplate db,
             PostRepository postRepository,
             PostLikeRepository postLikeRepository,
@@ -46,6 +48,7 @@ public class PostService {
             PetRepository petRepository,
             PetService petService,
             StorageService storageService) {
+        this.folders = folders;
         this.db = db;
         this.postRepository = postRepository;
         this.postLikeRepository = postLikeRepository;
@@ -90,16 +93,19 @@ public class PostService {
         Set<UUID> followedPetIds = petService.getFollowedPetIds(myPet.getId());
         PetDtos.PetSummary summary = petService.toPetSummary(target, myPet.getId());
         List<Post> posts = postRepository.findByPetIdOrderByCreatedAtDesc(target.getId());
-        return new PetDtos.PetDetailResponse(summary, mapPostsBatch(posts, myPet.getId(), followedPetIds));
+        return new PetDtos.PetDetailResponse(summary, mapPostsBatch(posts, myPet.getId(), followedPetIds),
+                summary.canManageFolders() ? folders.list(userId) : List.of());
     }
 
     @Transactional
-    public PostDtos.PostItem createPost(UUID userId, MultipartFile image, String caption) {
+    public PostDtos.PostItem createPost(UUID userId, MultipartFile image, String caption, UUID folderId) {
         Pet myPet = petService.requireCurrentPet(userId);
+        folders.requireFolder(userId,folderId);
         String imageUrl = storageService.storeImage(image, "posts");
 
         Post post = new Post();
         post.setPet(myPet);
+        post.setFolderId(folderId);
         post.setImageUrl(imageUrl);
         post.setCaption(caption != null && !caption.isBlank() ? caption.trim() : null);
 
@@ -233,6 +239,7 @@ public class PostService {
                     authorDto,
                     shelters.get(post.getId()),
                     tags.get(post.getId()),
+                    isMine ? post.getFolderId() : null,
                     post.getImageUrl(),
                     post.getCaption(),
                     postLikes.size(),

@@ -50,6 +50,7 @@ public final class PostDtos {
             PostAuthor author,
             String shelter,
             AdoptionTag adoption,
+            UUID folderId,
             String imageUrl,
             String caption,
             long likesCount,

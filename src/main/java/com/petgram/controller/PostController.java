@@ -41,8 +41,9 @@ public class PostController {
     public PostDtos.PostItem createPost(
             @AuthenticationPrincipal AuthenticatedUser principal,
             @RequestParam("image") MultipartFile image,
-            @RequestParam(value = "caption", required = false) String caption) {
-        return postService.createPost(principal.userId(), image, caption);
+            @RequestParam(value = "caption", required = false) String caption,
+            @RequestParam(required=false) UUID folderId) {
+        return postService.createPost(principal.userId(), image, caption, folderId);
     }
 
     @DeleteMapping("/{postId}")

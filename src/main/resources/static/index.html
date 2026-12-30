@@ -869,6 +869,14 @@
           <textarea id="post-caption-input" name="caption" rows="3" maxlength="1000" placeholder="Paseo por el parque al atardecer…" class="m3-field bg-surface-container-lowest w-full px-3.5 py-3 resize-y"></textarea>
         </div>
 
+        <div id="upload-folder" hidden>
+          <label for="upload-folder-id" class="text-sm">Carpeta privada del animal</label>
+          <div class="folder-row">
+            <select class="m3-field" id="upload-folder-id"></select>
+            <button type="button" class="m3-btn-tonal" id="upload-add-folder">Nueva carpeta</button>
+          </div>
+          <p role="status" class="text-sm"></p>
+        </div>
         <div id="shelter-post" hidden>
           <label class="shelter-option"><input id="offer-adoption" type="checkbox"> Publicar también en adopción</label>
           <fieldset id="listing-fields" class="shelter-fields" disabled hidden></fieldset>
@@ -959,6 +967,18 @@
   <!-- =========================================================
        DIÁLOGO M3: CONFIRMAR ELIMINACIÓN (PUBLICACIÓN / COMENTARIO)
        ========================================================= -->
+  <dialog id="folder-dialog" aria-labelledby="folder-title">
+    <form>
+      <h2 id="folder-title" class="font-display text-xl"></h2>
+      <div id="folder-body"></div>
+      <p role="alert"></p>
+      <div class="folder-row">
+        <button type="button" class="m3-btn-text">Cancelar</button>
+        <button type="submit" class="m3-btn-filled"></button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="profile-post" aria-labelledby="album-position">
     <div class="album-toolbar">
       <h2 id="album-position" aria-live="polite"></h2>
@@ -1011,6 +1031,7 @@
   </dialog>
   <script src="/js/adoption-forms.js"></script>
   <script src="/js/shelter.js"></script>
+  <script src="/js/folders.js"></script>
   <script src="/js/album.js"></script>
   <script src="/js/adoptar.js"></script>
   <script src="/js/app.js"></script>

@@ -22,6 +22,9 @@ public class Post {
     @JoinColumn(name = "pet_id", nullable = false)
     private Pet pet;
 
+    @Column(name = "folder_id")
+    private UUID folderId;
+
     @Column(name = "image_url", nullable = false, length = 500)
     private String imageUrl;
 
@@ -45,6 +48,8 @@ public class Post {
     public void setId(UUID id) { this.id = id; }
     public Pet getPet() { return pet; }
     public void setPet(Pet pet) { this.pet = pet; }
+    public UUID getFolderId() { return folderId; }
+    public void setFolderId(UUID folderId) { this.folderId = folderId; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
     public String getCaption() { return caption; }
