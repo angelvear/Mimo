@@ -561,6 +561,8 @@
       state.followingPets = following;
       state.discoverPets = discover;
       state.myPet = meSession.pet;
+      const link = document.querySelector('.mimo-sidebar [data-nav="my-profile"] span');
+      if (link) link.lastChild.textContent = state.myPet?.shelter ? 'Mi protectora' : 'Mi mascota';
 
       $('nav-favorites-badge').textContent = String(following.length);
       renderSidebarMyPet();
@@ -586,7 +588,7 @@
         </div>
       </div>
       <p class="mt-3 px-2 text-[0.75rem] leading-[1.5] text-on-surface-variant">
-        ${escapeHtml(pet.breed)}, ${escapeHtml(pet.age)}
+        ${shelters.identity(pet, pet.breed)}
       </p>
       <div class="mt-3 px-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.75rem] text-on-surface-variant tabular-nums">
         <span><strong class="font-medium text-on-surface">${pet.postsCount}</strong> ${pet.postsCount === 1 ? 'foto' : 'fotos'}</span>
@@ -608,7 +610,7 @@
           ${renderAvatarHtml(pet.avatarUrl, pet.name, 'w-10 h-10 text-sm')}
           <div class="min-w-0">
             <span class="text-[0.875rem] font-medium leading-[1.43] text-on-surface group-hover:underline underline-offset-2 truncate block">${escapeHtml(pet.name)}</span>
-            <span class="text-[0.75rem] leading-[1.33] text-on-surface-variant truncate block">${escapeHtml(pet.animalType)}, ${escapeHtml(pet.age)}</span>
+            <span class="text-[0.75rem] leading-[1.33] text-on-surface-variant truncate block">${shelters.identity(pet, pet.animalType)}</span>
           </div>
         </button>
         <button type="button" data-follow-pet="${pet.id}" class="m3-btn-text ${pet.followedByMe ? 'is-muted is-danger-hover' : ''} shrink-0 whitespace-nowrap px-3 min-h-[36px]">
@@ -846,7 +848,7 @@
             ${renderAvatarHtml(a.avatarUrl, a.name, 'w-10 h-10 text-sm')}
             <div class="min-w-0">
               <span class="font-medium text-[0.875rem] leading-[1.4] text-on-surface group-hover:underline underline-offset-2 truncate block">${escapeHtml(a.name)}</span>
-              <span class="text-[0.75rem] leading-[1.35] text-on-surface-variant truncate block">${escapeHtml(a.breed)}, ${escapeHtml(a.age)}</span>
+              <span class="text-[0.75rem] leading-[1.35] text-on-surface-variant truncate block">${post.shelter ? 'Protectora verificada' : shelters.identity(a,a.breed)}</span>
             </div>
           </button>
           ${followControl}
@@ -855,6 +857,7 @@
         <!-- Fotografía protagonista completa sin recortar -->
         <div data-dblclick-like="${post.id}" class="relative bg-surface-container-low select-none cursor-pointer overflow-hidden flex items-center justify-center">
           <img src="${escapeHtml(post.imageUrl)}" alt="Foto publicada por ${escapeHtml(a.name)}" class="w-full h-auto max-h-[680px] object-contain block" loading="lazy" />
+          ${shelters.tag(post)}
           <div id="heart-overlay-${post.id}" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center">
             <span class="material-symbols-rounded ms-filled text-on-like-overlay heart-overlay-icon" aria-hidden="true">favorite</span>
           </div>
@@ -920,6 +923,7 @@
 
       const actionBtn = p.mine
         ? `<div class="flex flex-wrap items-center gap-2">
+             ${p.shelter ? '<a href="/adoptar.html#panel" class="m3-btn-tonal">Gestionar adopciones</a>' : ''}
              <button type="button" id="btn-open-edit-pet" class="m3-btn-outlined whitespace-nowrap">
                <span class="material-symbols-rounded ms-sm" aria-hidden="true">edit</span>
                <span>Editar perfil</span>
@@ -957,12 +961,12 @@
               </div>
 
               <p class="text-[0.875rem] font-medium text-on-surface">
-                ${escapeHtml(p.animalType)}, ${escapeHtml(p.breed)}, ${escapeHtml(p.age)}
+                ${shelters.identity(p, p.animalType + ', ' + p.breed)}
               </p>
 
               ${p.story
                 ? `<p class="text-[0.875rem] leading-[1.55] text-on-surface-variant max-w-[56ch] break-words text-pretty">${escapeHtml(p.story)}</p>`
-                : (p.mine ? `<p class="text-[0.8125rem] text-on-surface-variant">Aún no has escrito su historia. Puedes añadirla desde Editar perfil.</p>` : '')}
+                : (p.mine ? `<p class="text-[0.8125rem] text-on-surface-variant">Puedes añadir una presentación desde Editar perfil.</p>` : '')}
             </div>
           </div>
         </div>
@@ -1059,7 +1063,10 @@
     state.pendingDelete = target;
     const isPost = target.type === 'post';
     $('modal-confirm-delete-title').textContent = isPost ? 'Eliminar publicación' : 'Eliminar comentario';
-    $('modal-confirm-delete-desc').textContent = isPost
+    const linked = isPost && state.posts.some(p => p.id === target.postId && p.adoption);
+    $('modal-confirm-delete-desc').textContent = linked
+      ? 'Se eliminarán la publicación y sus comentarios. La ficha y las solicitudes seguirán en Adoptar hasta que retires la ficha.'
+      : isPost
       ? 'Esta publicación y sus comentarios se eliminarán de forma permanente.'
       : 'Este comentario se eliminará de forma permanente.';
     $('btn-confirm-delete').textContent = isPost ? 'Eliminar publicación' : 'Eliminar comentario';
@@ -1202,6 +1209,7 @@
 
   function openNewPostModal() {
     $('form-new-post').reset();
+    shelters.prepare(state.myPet);
     $('post-image-preview').classList.add('hidden');
     $('post-image-placeholder').classList.remove('hidden');
     $('new-post-error').classList.add('hidden');
@@ -1216,6 +1224,11 @@
     const p = state.myPet;
     if (!p) return;
     $('edit-pet-name').value = p.name;
+    const organization = p.shelter || p.animalType === 'Protectora';
+    for (const id of ['edit-pet-type','edit-pet-breed','edit-pet-age','edit-pet-name']) {
+      $(id).parentElement.hidden = organization;
+      $(id).disabled = organization;
+    }
     $('edit-pet-type').value = p.animalType;
     $('edit-pet-breed').value = p.breed;
     $('edit-pet-age').value = p.age;
@@ -1223,7 +1236,7 @@
     $('edit-pet-avatar').value = '';
     $('edit-pet-error').classList.add('hidden');
     $('edit-pet-avatar-preview').innerHTML = renderAvatarHtml(p.avatarUrl, p.name, 'w-16 h-16 text-xl');
-    openDialog('modal-edit-pet', $('edit-pet-name'));
+    openDialog('modal-edit-pet', $(organization ? 'edit-pet-story' : 'edit-pet-name'));
   }
 
   function closeEditPetModal() {
@@ -1463,7 +1476,11 @@
         fd.append('image', resizedFile);
         fd.append('caption', $('post-caption-input').value.trim());
 
-        await apiFetch('/api/posts', { method: 'POST', body: fd });
+        if ($('offer-adoption').checked && state.myPet.shelter) {
+          await shelters.publish(e.target, resizedFile);
+        } else {
+          await apiFetch('/api/posts', { method: 'POST', body: fd });
+        }
         closeNewPostModal();
         showToast('Publicada en Inicio.');
         await refreshSidebarData();
@@ -1516,7 +1533,7 @@
       $('edit-pet-error').classList.add('hidden');
       const fd = new FormData();
       fd.append('name', $('edit-pet-name').value.trim());
-      fd.append('animalType', $('edit-pet-type').value);
+      fd.append('animalType', $('edit-pet-type').disabled ? state.myPet.animalType : $('edit-pet-type').value);
       fd.append('breed', $('edit-pet-breed').value.trim());
       fd.append('age', $('edit-pet-age').value.trim());
       fd.append('story', $('edit-pet-story').value.trim());
@@ -1603,6 +1620,7 @@
     });
 
     document.body.addEventListener('dblclick', (e) => {
+      if (e.target.closest('[data-listing],[data-offer]')) return;
       const imgBox = e.target.closest('[data-dblclick-like]');
       if (imgBox) {
         handleToggleLike(imgBox.getAttribute('data-dblclick-like'), true);
@@ -1652,6 +1670,7 @@
     }
   }
 
+  const shelters = createShelterFeed(apiFetch, escapeHtml, state, showToast);
   const chat = createDirectChat(apiFetch, renderAvatarHtml, escapeHtml);
   document.addEventListener('DOMContentLoaded', bootstrap);
 })();

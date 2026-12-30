@@ -37,6 +37,7 @@ async function load(){
     items.forEach(a=>a.choice=sessionStorage.getItem('mimoDemoChoice:'+a.id));
   }
   prefs=JSON.parse(account.answers||'{}');
+  if (account.verified) $('.mimo-sidebar [data-nav="my-profile"] span').lastChild.textContent='Mi protectora';
   prefs=forSpecies(prefs,prefs.species);
   items.forEach(a=>{
     a.d=JSON.parse(a.details);
@@ -46,114 +47,7 @@ async function load(){
   if(tabs.length===5)tabs.push('Mis fichas');
   render();
 }
-const fields={
- housing:'Vivienda',garden:'Jardín o terraza',allowed:'Se permiten animales en casa',space:'Espacio adecuado',alone:'Horas fuera al día',walk:'Minutos diarios de paseo',energy:'Actividad',sport:'Practico deporte',travel:'Viajo con frecuencia',experience:'Experiencia previa',dogs:'Convivo con perros',cats:'Convivo con gatos',kids:'Convivo con niños',other:'Otros animales',allergy:'Hay alergias en casa',species:'Especie',size:'Tamaño',sex:'Sexo',special:'Acepto necesidades especiales',city:'Municipio',age:'Edad',breed:'Raza',name:'Nombre',story:'Historia y cuidados',health:'Salud y vacunas',photo:'Fotografía',message:'Presentación',adult:'Confirmo que tengo 18 años o más',body:'Mensaje',reason:'Motivo de la denuncia'
-};
-const options={housing:'Piso|Casa',species:'Perro|Gato|Conejo|Ave|Otro',size:'Pequeño|Mediano|Grande',sex:'Macho|Hembra',energy:'Baja|Media|Alta'};
-function field(k,v='',type='',label=fields[k],required=false){
-  const attrs=' name="'+k+'" '+(required?'required':'');
-  if(type==='check')return '<label><input type="checkbox" '+attrs+(v?' checked':'')+'> '+esc(label)+'</label>';
-  let input;
-  if(type==='select'||type==='compat'){
-    const opts=type==='compat'?'Sin evaluar|Sí|No':options[k];
-    input='<select'+attrs+'>'+(required||type==='compat'?'':'<option value="">Sin preferencia</option>')+opts.split('|').map(o=>'<option '+(o===v?'selected':'')+'>'+o+'</option>').join('')+'</select>';
-  }else if(type==='area')input='<textarea maxlength="600"'+attrs+'>'+esc(v)+'</textarea>';
-  else input='<input '+attrs+' type="'+(type||'text')+'" value="'+esc(v)+'" maxlength="'+(k==='name'?60:40)+'" '+(type==='number'?'min="0" max="'+(k==='alone'?24:1440)+'"':'')+(type==='file'?' accept="image/jpeg,image/png,image/webp"':'')+'>';
-  return '<label>'+esc(label)+input+'</label>';
-}
-const form=(action,body,text,id='')=>`<form data-form="${action}" data-id="${id}">${body}<button class="primary">${text}</button></form>`;
-// El mismo catálogo define lo que ofrece el hogar y lo que necesita cada animal.
-const care = {
-  Perro: {time:'walk', label:'Minutos diarios de paseo', features:{
-    garden:'Jardín o terraza', sport:'Actividad deportiva al aire libre'
-  }},
-  Gato: {time:'play', label:'Minutos diarios de juego', features:{
-    protectedWindows:'Ventanas y balcones protegidos', climbing:'Rascadores y zonas altas'
-  }},
-  Conejo: {time:'roam', label:'Minutos diarios de movimiento libre', features:{
-    rabbitSpace:'Zona segura para correr y saltar', chewing:'Espacio protegido para roer y explorar'
-  }},
-  Ave: {time:'interaction', label:'Minutos diarios de interacción', features:{
-    flight:'Espacio seguro para volar', enrichment:'Perchas y juegos de exploración'
-  }},
-  Otro: {time:'dailyCare', label:'Minutos diarios de cuidados', features:{
-    habitat:'Hábitat adaptado a la especie', climate:'Control de temperatura y humedad'
-  }}
-};
-for(const spec of Object.values(care)){
-  fields[spec.time]=spec.label;
-  Object.assign(fields,spec.features);
-}
-const careKeys=Object.values(care).flatMap(spec=>[spec.time,...Object.keys(spec.features)]);
-function forSpecies(data,species){
-  const copy={...data},spec=care[species];
-  for(const key of careKeys){
-    if(key!==spec?.time && !Object.hasOwn(spec?.features||{},key))delete copy[key];
-  }
-  return copy;
-}
-
-function bindCareFields(values){
-  const form=modal.querySelector('form');
-  const selector=form.elements.species;
-  const box=form.querySelector('[data-care]');
-  const draft={...values};
-  const publishing=form.dataset.form==='new';
-  function refresh(){
-    // Mantener borradores al cambiar de especie, pero enviar solo los campos visibles.
-    box.querySelectorAll('input').forEach(input=>{
-      draft[input.name]=input.type==='checkbox'?input.checked:input.value;
-    });
-    const spec=care[selector.value];
-    if(!spec){
-      box.innerHTML='<small>Elige una especie para ajustar las preguntas sobre su cuidado.</small>';
-      return;
-    }
-    const checks=Object.keys(spec.features).map(key=>field(key,draft[key],'check')).join('');
-    box.innerHTML='<h3>'+(publishing?'Necesidades':'Cuidados que puedes ofrecer')+' · '+esc(selector.value)+'</h3>'+
-      field(spec.time,draft[spec.time],'number',spec.label,!publishing)+
-      (publishing?'<small>Marca lo que necesita este animal.</small>':'')+checks;
-  }
-  selector.addEventListener('change',refresh);
-  refresh();
-}
-function questionnaire(){
-  const f=(k,t,req=false)=>field(k,prefs[k],t,fields[k],req);
-  openBox('Tu hogar y tus preferencias',form('prefs',
-    f('species','select')+'<div data-care aria-live="polite"></div>'+
-    '<h3>Tu casa</h3>'+f('housing','select',true)+['allowed','space'].map(k=>f(k,'check')).join('')+
-    '<h3>Rutina y familia</h3><div class="grid">'+f('alone','number',true)+f('energy','select',true)+'</div>'+f('other','')+'<div class="grid">'+
-    ['travel','experience','kids','dogs','cats','allergy','special'].map(k=>f(k,'check')).join('')+'</div>'+
-    '<h3>Qué buscas</h3><div class="grid">'+['size','sex'].map(k=>f(k,'select')).join('')+'</div>'+f('city','')+
-    '<small>Usamos tus respuestas para ordenar las fichas. Solo se comparten con quien publica la ficha si confirmas una solicitud. En la cuenta de prueba usa datos ficticios.</small>',
-    'Ver recomendaciones'));
-  bindCareFields(prefs);
-}
-const weights={Convivencia:25,Tiempo:20,Actividad:20,Familia:15,Vivienda:10,Experiencia:10};
-function match(a){
-  const d=a.d,p=forSpecies(prefs,a.species),spec=care[a.species];
-  if(!account.answers)return null;
-  if(!p.allowed||!p.space||['dogs','cats','kids'].some(k=>p[k]&&d[k]==='No')||
-    (a.species==='Perro'&&d.garden&&!p.garden)||d.experience&&!p.experience||d.special&&!p.special)return {blocked:true};
-  const unknown=['dogs','cats'].some(k=>p[k]&&d[k]!=='Sí')||p.other;
-  const timeShort=spec && p[spec.time]!=null && +p[spec.time]<+d[spec.time];
-  const missing=Object.keys(spec?.features||{}).filter(k=>d[k]&&p[k]===false);
-  const score={Convivencia:unknown ? .5:1,Tiempo:(timeShort||+p.alone>+d.alone) ? .25:p.travel ? .75:1,
-    Actividad:p.energy===d.energy?1:.5,Familia:p.allergy||p.kids&&d.kids!=='Sí' ? .5:1,
-    Vivienda:missing.length ? .5 : a.species==='Perro'&&p.housing==='Piso'&&!p.garden&&d.size==='Grande' ? .6:1,Experiencia:p.experience?1:.5};
-  const points=Object.entries(weights).map(([k,w])=>[k,Math.round(score[k]*w),w]);
-  return {value:points.reduce((sum,x)=>sum+x[1],0),points};
-}
-function summary(p){
-  return Object.entries(p).filter(([k])=>Object.hasOwn(fields,k)).map(([k,v])=>esc(fields[k])+': '+esc(typeof v==='boolean'?(v?'Sí':'No'):v||'—')).join('<br>');
-}
-function details(a){
-  const d=a.d,m=match(a),spec=care[a.species];
-  return `<p>${esc(a.story)}</p><p>${esc(d.health)}</p><div class="tags">${Object.entries({dogs:'Perros',cats:'Gatos',kids:'Niños',energy:'Energía',size:'Tamaño'}).map(([k,l])=>'<span class="tag">'+l+' · '+esc(d[k]||'Sin evaluar')+'</span>').join('')}</div>
-  ${Object.keys(spec?.features||{}).filter(k=>d[k]).map(k=>'<p>'+esc(fields[k])+'</p>').join('')}${d.experience?'Requiere experiencia. ':''}${d.special?'Necesidades especiales. ':''}
-  ${spec&&d[spec.time]?'<p>'+esc(spec.label)+' · '+esc(d[spec.time])+'</p>':''}${d.alone?'Hasta '+esc(d.alone)+' h de soledad.':''}
-  ${m?.points?'<h3>Compatibilidad orientativa · '+m.value+' %</h3>'+m.points.map(([k,v,w])=>k+' '+v+'/'+w).join(' · ')+'<p>Las compatibilidades sin evaluar necesitan confirmación. Quien publica la ficha toma la decisión final.</p>':''}`;
-}
+const {fields, options, field, form, care, forSpecies, bindCareFields, questionnaire, match, summary, details, listingFields} = adoptionForms(esc,modal,openBox,()=>prefs,()=>account);
 function publisher(a){
   if(a.demo)return 'Ficha de demostración';
   if(a.title)return a.title+' · Protectora verificada';
@@ -319,20 +213,30 @@ function render(){
   else if(tab===2||tab===3)out.innerHTML=btn('reload','Actualizar','refresh')+'<br>'+(requests.filter(r=>tab===2||r.status==='Match').map(requestRow).join('')||empty(tab===2?'Todavía no tienes solicitudes.':'Tus conversaciones aparecerán cuando se acepte una solicitud.'));
   else if(tab===4)out.innerHTML=(shelters.map(t=>empty('<h3>'+esc(t)+' · Verificada</h3>'+items.filter(a=>a.title===t).map(a=>row(a)).join(''))).join('')||empty('Aún no hay protectoras verificadas con fichas publicadas.'))+
     (account.verified?btn('panel','Mi panel'):account.title?empty('Verificación pendiente · '+esc(account.title)):btn('shelter','Registrar mi protectora','add'));
-  else out.innerHTML=empty('<h2>Mis fichas</h2>'+items.filter(a=>a.mine&&a.status==='Disponible').length+' disponibles · '+requests.filter(r=>r.incoming&&r.status==='Pendiente').length+' pendientes · '+requests.filter(r=>r.incoming&&r.status==='Match').length+' matches<br><br>'+btn('new','Añadir animal','add',true))+
-    items.filter(a=>a.mine).map(a=>row(a,'<small>'+esc(publisher(a))+'</small><label>Estado<select data-status="'+a.id+'">'+['Disponible','En proceso','Reservado','En acogida','Urgente','No disponible','Adoptado'].map(s=>'<option '+(s===a.status?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+'<div class="tags">'+btn('gallery','Editar galería','photo_library',false,a.id)+btn('remove','Retirar ficha','',false,a.id)+'</div>')).join('');
+  else renderPanel();
+}
+const statuses=['Disponible','En proceso','Reservado','En acogida','Urgente','No disponible','Adoptado'];
+function renderPanel(){
+  out.innerHTML=empty('<h2>Mis fichas</h2>'+items.filter(a=>a.mine&&a.status==='Disponible').length+' disponibles · '+requests.filter(r=>r.incoming&&r.status==='Pendiente').length+' pendientes · '+requests.filter(r=>r.incoming&&r.status==='Match').length+' matches<br><br>'+btn('new','Añadir animal','add',true)+
+    '<div class="grid"><label>Buscar animal<input type="search" id="panel-search" placeholder="Nombre"></label>'+
+    '<label>Estado<select id="panel-status"><option value="">Todos</option>'+statuses.map(s=>'<option>'+s+'</option>').join('')+'</select></label></div>')+
+    '<div id="panel-list"></div>';
+  const list=$('#panel-list'),search=$('#panel-search'),status=$('#panel-status');
+  const filter=()=>{
+    const query=search.value.trim().toLocaleLowerCase('es');
+    list.innerHTML=
+    items.filter(a=>a.mine&&(!status.value||a.status===status.value)&&a.name.toLocaleLowerCase('es').includes(query)).map(a=>row(a,'<small>'+esc(publisher(a))+'</small><label>Estado<select data-status="'+a.id+'">'+statuses.map(s=>'<option '+(s===a.status?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+'<div class="tags">'+btn('gallery','Editar galería','photo_library',false,a.id)+btn('remove','Retirar ficha','',false,a.id)+'</div>')).join('')||empty('No hay fichas que coincidan.');
+  };
+  search.oninput=filter;
+  status.onchange=filter;
+  filter();
 }
 function publish(){
   if(account.demo)return openBox('Dar en adopción','<p>Entra con tu cuenta personal para publicar como particular o casa de acogida. Las cuentas de prueba son compartidas.</p>');
-  const role='<label>Publicar como<select name="publisher">'+
+  const role=(account.verified?'<p>Al publicar como protectora, la portada y la etiqueta de adopción aparecerán también en Inicio.</p>':'')+'<label>Publicar como<select name="publisher">'+
     (account.verified?'<option value="shelter">'+esc(account.title)+' · Protectora verificada</option>':'')+
     '<option value="individual">Particular</option><option value="foster">Casa de acogida</option></select></label>';
-  openBox('Dar en adopción',form('new',role+'<small>Solo adopciones sin compraventa. Indica el municipio, sin direcciones ni datos personales.</small><div class="grid">'+
-    ['name','species','age','city','breed','sex','energy','size'].map(k=>field(k,'',options[k]?'select':'',fields[k],true)).join('')+
-    ['dogs','cats','kids'].map((k,i)=>field(k,'','compat','Compatible con '+['perros','gatos','niños'][i])).join('')+
-    field('health')+field('alone','','number','Horas a solas como máximo')+'</div>'+
-    '<div data-care aria-live="polite"></div>'+field('experience',false,'check','Requiere experiencia')+field('special',false,'check','Necesidades especiales')+
-    field('story','','area',fields.story,true)+mediaPicker(),'Publicar ficha'));
+  openBox('Dar en adopción',form('new',role+listingFields()+mediaPicker(),'Publicar ficha'));
   bindCareFields({});
   bindPicker();
 }
@@ -396,7 +300,7 @@ async function action(act,id){
     modal.close();notice(value==='saved'?'Guardado en Favoritos':value==='passed'?'Ficha pasada':'Eliminado de Favoritos');
   }else{
     if(act==='remove'||act==='withdraw'){
-      if(!confirm(act==='remove'?'¿Retirar la ficha y eliminar todas sus solicitudes y conversaciones?':'¿Retirar la solicitud y eliminar su conversación?'))return;
+      if(!confirm(act==='remove'?'¿Retirar la ficha y eliminar todas sus solicitudes y conversaciones? Si hay una publicación vinculada, seguirá en el feed sin la etiqueta.':'¿Retirar la solicitud y eliminar su conversación?'))return;
       await api((act==='remove'?'/':'/requests/')+id,'DELETE');
     }else if(['Match','Descartada','Más información'].includes(act)){
       await api('/requests/'+id+'?status='+encodeURIComponent(act),'PUT');
@@ -485,6 +389,7 @@ run(async()=>{
   await load();
   const direct=linkId||sessionStorage.getItem('mimoFicha');
   sessionStorage.removeItem('mimoFicha');
+  if(location.hash==='#panel'){ tab=5; render(); }
   if(direct){
     const a=items.find(a=>a.id===direct);
     if(a)showDetail(a);else notice('La ficha ya no está disponible.');

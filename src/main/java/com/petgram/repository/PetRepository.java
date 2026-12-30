@@ -12,6 +12,9 @@ public interface PetRepository extends JpaRepository<Pet, UUID> {
     Optional<Pet> findFirstByUserIdAndPrimaryTrue(UUID userId);
     List<Pet> findByUserIdOrderByCreatedAtAsc(UUID userId);
     Optional<Pet> findByHandleIgnoreCase(String handle);
+    @Query(value="SELECT title FROM shelters WHERE user_id=:id AND verified",nativeQuery=true)
+    Optional<String> shelterTitle(@Param("id") UUID id);
+
     boolean existsByHandleIgnoreCase(String handle);
 
     @Query("SELECT p FROM Pet p WHERE p.id <> :excludePetId ORDER BY p.createdAt DESC")

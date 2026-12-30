@@ -43,9 +43,13 @@ public final class PostDtos {
             boolean mine
     ) {}
 
+    public record AdoptionTag(UUID id, String name, String status, boolean requested) {}
+
     public record PostItem(
             UUID id,
             PostAuthor author,
+            String shelter,
+            AdoptionTag adoption,
             String imageUrl,
             String caption,
             long likesCount,

@@ -11,6 +11,8 @@ import com.petgram.repository.PostCommentRepository;
 import com.petgram.repository.PostLikeRepository;
 import com.petgram.repository.PostRepository;
 import com.petgram.storage.StorageService;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import java.util.HashMap;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -34,13 +36,17 @@ public class PostService {
     private final PetService petService;
     private final StorageService storageService;
 
+    private final NamedParameterJdbcTemplate db;
+
     public PostService(
+            NamedParameterJdbcTemplate db,
             PostRepository postRepository,
             PostLikeRepository postLikeRepository,
             PostCommentRepository postCommentRepository,
             PetRepository petRepository,
             PetService petService,
             StorageService storageService) {
+        this.db = db;
         this.postRepository = postRepository;
         this.postLikeRepository = postLikeRepository;
         this.postCommentRepository = postCommentRepository;
@@ -170,6 +176,24 @@ public class PostService {
         }
         List<UUID> postIds = posts.stream().map(Post::getId).toList();
 
+        Map<UUID,String> shelters = new HashMap<>();
+        Map<UUID,PostDtos.AdoptionTag> tags = new HashMap<>();
+        db.query("""
+                SELECT p.id,s.title,a.id AS listing,a.name,a.status,r.id IS NOT NULL AS requested
+                FROM posts p JOIN pets author ON author.id=p.pet_id
+                JOIN shelters s ON s.user_id=author.user_id AND s.verified
+                LEFT JOIN active_adoptions a ON a.id=p.adoption_id AND a.owner_id=s.user_id AND a.publisher='shelter'
+                LEFT JOIN adoption_requests r ON r.adoption_id=a.id AND
+                    r.user_id=(SELECT user_id FROM pets WHERE id=:viewer)
+                WHERE p.id IN (:ids)
+                """, Map.of("ids", postIds, "viewer", viewerPetId), row -> {
+            UUID postId = row.getObject("id", UUID.class);
+            shelters.put(postId, row.getString("title"));
+            UUID listing = row.getObject("listing", UUID.class);
+            if (listing != null) tags.put(postId, new PostDtos.AdoptionTag(listing, row.getString("name"),
+                    row.getString("status"), row.getBoolean("requested")));
+        });
+
         List<PostLike> allLikes = postLikeRepository.findByPostIdIn(postIds);
         Map<UUID, List<PostLike>> likesByPost = allLikes.stream()
                 .collect(Collectors.groupingBy(l -> l.getPost().getId()));
@@ -195,7 +219,7 @@ public class PostService {
             PostDtos.PostAuthor authorDto = new PostDtos.PostAuthor(
                     author.getId(),
                     author.getHandle(),
-                    author.getName(),
+                    shelters.getOrDefault(post.getId(), author.getName()),
                     author.getAnimalType(),
                     author.getBreed(),
                     author.getAge(),
@@ -207,6 +231,8 @@ public class PostService {
             return new PostDtos.PostItem(
                     post.getId(),
                     authorDto,
+                    shelters.get(post.getId()),
+                    tags.get(post.getId()),
                     post.getImageUrl(),
                     post.getCaption(),
                     postLikes.size(),

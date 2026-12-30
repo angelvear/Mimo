@@ -2,6 +2,7 @@ package com.petgram.controller;
 
 import com.petgram.security.AuthenticatedUser;
 import com.petgram.storage.StorageService;
+import com.petgram.service.PetService;
 import com.petgram.storage.AdoptionGallery;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
@@ -27,14 +28,17 @@ public class AdoptionController {
     private final StorageService storage;
     private final ObjectMapper mapper;
 
-    public AdoptionController(JdbcTemplate db, StorageService storage, ObjectMapper mapper) {
+    private final PetService pets;
+
+    public AdoptionController(JdbcTemplate db, StorageService storage, ObjectMapper mapper, PetService pets) {
+        this.pets = pets;
         this.mapper = mapper;
         this.db = db;
         this.storage = storage;
     }
 
     @GetMapping
-    public List<Map<String,Object>> list(@AuthenticationPrincipal AuthenticatedUser user) {
+    public List<Map<String,Object>> list(@AuthenticationPrincipal AuthenticatedUser user, @RequestParam(required=false) UUID id) {
         return db.queryForList("""
             SELECT a.id, a.name, a.species, a.age, a.city, a.story, a.photo, media.gallery::text AS gallery, a.status, a.details::text AS details, a.publisher, a.title,
                    a.owner_id IS NULL AS demo, a.owner_id = ? AS mine, c.choice,
@@ -42,9 +46,9 @@ public class AdoptionController {
             FROM active_adoptions a JOIN adoptions media ON media.id=a.id
             LEFT JOIN adoption_choices c ON c.adoption_id=a.id AND c.user_id=?
             LEFT JOIN adoption_requests r ON r.adoption_id=a.id AND r.user_id=?
-            WHERE a.owner_id IS NULL OR a.owner_id=? OR a.status NOT IN ('Adoptado','No disponible')
+            WHERE (a.owner_id IS NULL OR a.owner_id=? OR a.status NOT IN ('Adoptado','No disponible')) AND a.id=coalesce(?,a.id)
             ORDER BY a.created_at DESC
-            """, user.userId(), user.userId(), user.userId(), user.userId());
+            """, user.userId(), user.userId(), user.userId(), user.userId(), id);
     }
 
     private void requirePersonalAccount(AuthenticatedUser user) {
@@ -80,28 +84,63 @@ public class AdoptionController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Revisa los datos.");
     }
 
+    @Transactional
     @PostMapping("/shelter")
-    public void registerShelter(@AuthenticationPrincipal AuthenticatedUser u,@RequestParam String name) {
+    public void registerShelter(@AuthenticationPrincipal AuthenticatedUser u,@RequestParam String name,
+                                @RequestParam(required=false) MultipartFile logo, @RequestParam(required=false) String story) {
         requirePersonalAccount(u);
         if (name.isBlank() || name.length()>100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Nombre incorrecto.");
         check(db.update("INSERT INTO shelters(user_id,title) VALUES(?,?) ON CONFLICT DO NOTHING",u.userId(),name.strip()));
+        if (pets.findPrimaryPetEntity(u.userId()).isEmpty()) {
+            String title = name.strip();
+            pets.createOnboardingPet(u.userId(), title.substring(0, Math.min(80, title.length())),
+                    "Protectora", "Asociación", "—", story, logo);
+        }
     }
 
+    @Transactional
     @PostMapping
-    public void publish(@AuthenticationPrincipal AuthenticatedUser user, @Valid @ModelAttribute Listing listing,
-                        @RequestParam List<MultipartFile> photo, @RequestPart JsonNode details,
+    public Map<String,UUID> publish(@AuthenticationPrincipal AuthenticatedUser user, @Valid @ModelAttribute Listing listing,
+                        @RequestParam(required=false) List<MultipartFile> photo, @RequestPart JsonNode details,
+                        @RequestParam(required=false) UUID sourcePost, @RequestParam(required=false) String caption,
                         @RequestParam(defaultValue="individual") String publisher) {
         requirePersonalAccount(user);
         validate(details);
         if (!List.of("individual", "foster", "shelter").contains(publisher))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Tipo de publicaci?n no v?lido.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Tipo de publicación no válido.");
         if ("shelter".equals(publisher) && !Boolean.TRUE.equals(account(user).get("verified")))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Se requiere una protectora verificada.");
-        var gallery = AdoptionGallery.save(storage, mapper.createArrayNode(), photo, null);
+        boolean shelter = "shelter".equals(publisher);
+        if (sourcePost != null && !shelter)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo una protectora puede vincular publicaciones.");
+        if (caption != null && caption.length() > 1000)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El pie de foto supera los 1000 caracteres.");
+        var gallery = mapper.createArrayNode();
+        if (sourcePost != null) {
+            var images = db.queryForList("""
+                SELECT p.image_url FROM posts p JOIN pets m ON m.id=p.pet_id
+                WHERE p.id=? AND m.user_id=? AND p.adoption_id IS NULL FOR UPDATE OF p
+                """,String.class,sourcePost,user.userId());
+            check(images.size());
+            gallery.addObject().put("url",images.getFirst()).put("video",false);
+        } else {
+            gallery = AdoptionGallery.save(storage, gallery, photo == null ? List.of() : photo, null);
+        }
         String url = gallery.get(0).get("url").asText();
-        db.update("INSERT INTO adoptions(owner_id,name,species,age,city,story,photo,details,publisher,gallery) VALUES(?,?,?,?,?,?,?,?::jsonb,?,?::jsonb)",
-                user.userId(), listing.name().strip(), listing.species().strip(), listing.age().strip(),
+        UUID listingId = db.queryForObject("""
+                INSERT INTO adoptions(owner_id,name,species,age,city,story,photo,details,publisher,gallery)
+                VALUES(?,?,?,?,?,?,?,?::jsonb,?,?::jsonb) RETURNING id
+                """, UUID.class, user.userId(), listing.name().strip(), listing.species().strip(), listing.age().strip(),
                 listing.city().strip(), listing.story().strip(), url, details.toString(), publisher, gallery.toString());
+        if (sourcePost != null) {
+            check(db.update("UPDATE posts SET adoption_id=? WHERE id=? AND adoption_id IS NULL",listingId,sourcePost));
+        } else if (shelter) {
+            check(db.update("""
+                INSERT INTO posts(id,pet_id,image_url,caption,adoption_id)
+                SELECT gen_random_uuid(),id,?,?,? FROM pets WHERE user_id=? AND is_primary
+                """,url, caption == null || caption.isBlank() ? listing.story() : caption.strip(), listingId,user.userId()));
+        }
+        return Map.of("id",listingId);
     }
 
     @PostMapping("/{id}/gallery")
@@ -167,6 +206,7 @@ public class AdoptionController {
                 WHERE p.answers->>k='true' AND a.details->>k='No')
             AND (a.species<>'Perro' OR a.details->>'garden' IS DISTINCT FROM 'true'
                  OR (p.answers->>'species'='Perro' AND p.answers->>'garden'='true'))
+            AND (a.details->>'special' IS DISTINCT FROM 'true' OR p.answers->>'special'='true')
             AND (a.details->>'experience' IS DISTINCT FROM 'true' OR p.answers->>'experience'='true')
             ON CONFLICT DO NOTHING
             """,application.message(),user.userId(),id));

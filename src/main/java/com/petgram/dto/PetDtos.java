@@ -22,6 +22,7 @@ public final class PetDtos {
             long postsCount,
             boolean followedByMe,
             boolean mine,
+            boolean shelter,
             Instant createdAt
     ) {}
 

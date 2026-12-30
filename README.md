@@ -65,3 +65,11 @@ El service worker guarda únicamente el logotipo y la página de recuperación s
 El primer envío de un adjunto crea un bucket privado con el nombre de SUPABASE_BUCKET seguido de `-chat` (por defecto `mimo-media-chat`). Mantén ese bucket privado, sin políticas que permitan el acceso directo a clientes. El servidor comprueba la participación en el chat antes de entregar cada archivo y rechaza las subidas si detecta un bucket público al inicializarlo. Con Docker local, los adjuntos se guardan en el volumen petgram_chat separado de uploads.
 
 Cada mensaje admite una foto JPG, PNG o WebP de hasta 10 MB o un vídeo MP4 o WebM de hasta 50 MB, con texto opcional. El chat requiere conexión. Los vídeos se descargan al pulsar el botón de reproducción.
+
+### Perfil de protectora
+
+En la creación del perfil, «Registrar una protectora» permite introducir el nombre, el logo y la presentación de una entidad sin registrar animales como cuentas. Las cuentas existentes pueden solicitar el alta en Adoptar → Protectoras. La verificación sigue siendo manual en la tabla shelters. El registro no concede la insignia.
+
+Una vez verificada, la entidad puede compartir una foto normal, marcar «Publicar también en adopción» o usar «Dar en adopción» en una foto propia aún sin ficha. Si crea una ficha como protectora desde Adoptar, la portada se publica también en el feed. El perfil y sus seguidores son comunes. Cada ficha conserva sus propias solicitudes. Retirar una ficha conserva la publicación sin etiqueta. Eliminar solo la publicación mantiene la ficha activa.
+
+Prueba con dos cuentas personales independientes de las cuentas de demostración compartidas. Verifica la primera en la base de pruebas y usa la segunda para abrir la etiqueta en Inicio, completar las preferencias y confirmar una solicitud. En la primera cuenta, revisa Adoptar → Solicitudes y cambia el estado en Mis fichas para comprobar que la etiqueta deja de admitir nuevas solicitudes.

@@ -70,6 +70,7 @@
   </script>
   <link rel="stylesheet" href="/css/styles.css" />
   <link rel="stylesheet" href="/css/chat.css" />
+  <link rel="stylesheet" href="/css/shelter.css" />
   <link rel="stylesheet" href="/css/account.css">
 </head>
 <body class="min-h-dvh bg-surface text-on-surface selection:bg-primary-container selection:text-on-primary-container">
@@ -606,6 +607,7 @@
           <div class="space-y-2 pb-6 border-b border-outline-variant">
             <button type="button" class="install-mimo" data-install><span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>Instalar Mimo</button>
             <a href="/adoptar.html" class="m3-btn-tonal mb-4">Buscar en adopción sin crear una mascota</a>
+            <button type="button" class="m3-btn-outlined" id="register-shelter"><span class="material-symbols-rounded" aria-hidden="true">volunteer_activism</span>Registrar una protectora</button>
             <h1 id="onboarding-heading" tabindex="-1" class="font-display text-[2rem] leading-[1.2] font-medium text-on-surface">
               Presenta a tu mascota
             </h1>
@@ -869,6 +871,10 @@
           <textarea id="post-caption-input" name="caption" rows="3" maxlength="1000" placeholder="Paseo por el parque al atardecer…" class="m3-field bg-surface-container-lowest w-full px-3.5 py-3 resize-y"></textarea>
         </div>
 
+        <div id="shelter-post" hidden>
+          <label class="shelter-option"><input id="offer-adoption" type="checkbox"> Publicar también en adopción</label>
+          <fieldset id="listing-fields" class="shelter-fields" disabled hidden></fieldset>
+        </div>
         <div id="new-post-error" role="alert" class="hidden m3-error-banner px-3.5 py-2.5"></div>
 
         <div class="flex flex-wrap justify-end gap-2 pt-1">
@@ -988,6 +994,15 @@
   <script src="/js/chat-media.js"></script>
   <script src="/js/chat.js"></script>
   <script src="/js/account.js"></script>
+  <dialog id="feed-adoption" aria-labelledby="feed-adoption-title">
+    <div class="shelter-head"><h2 id="feed-adoption-title"></h2>
+      <button type="button" class="m3-icon-btn" aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button>
+    </div>
+    <div class="shelter-fields"></div>
+    <p role="alert"></p>
+  </dialog>
+  <script src="/js/adoption-forms.js"></script>
+  <script src="/js/shelter.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

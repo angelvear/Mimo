@@ -190,10 +190,11 @@ public class PetService {
         long following = petFollowRepository.countByFollowerPetId(pet.getId());
         long posts = postRepository.countByPetId(pet.getId());
         boolean mine = viewerPetId != null && pet.getId().equals(viewerPetId);
+        var shelter = petRepository.shelterTitle(pet.getUser().getId());
         return new PetDtos.PetSummary(
                 pet.getId(),
                 pet.getHandle(),
-                pet.getName(),
+                shelter.orElse(pet.getName()),
                 pet.getAnimalType(),
                 pet.getBreed(),
                 pet.getAge(),
@@ -204,6 +205,7 @@ public class PetService {
                 posts,
                 followed,
                 mine,
+                shelter.isPresent(),
                 pet.getCreatedAt()
         );
     }
