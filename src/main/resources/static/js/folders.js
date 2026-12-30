@@ -4,12 +4,18 @@ function createPhotoFolders(state, api, escape, render) {
   const dialog = $('folder-dialog'), form = dialog.querySelector('form');
   const upload = $('upload-folder-id');
   const selected = new Set();
+  let profileId, manager = false;
   let bar, list = [], filter = 'all', selecting = false, uploadVersion = 0;
 
   const options = rows => rows.map(f => `<option value="${f.id}">${escape(f.name)}</option>`).join('');
   const active = () => list.find(f => f.id === filter);
   function visible() {
-    if (!bar?.isConnected || filter === 'all' || $('profile-section').classList.contains('hidden')) return state.posts;
+    if (!bar?.isConnected || $('profile-section').classList.contains('hidden')) return state.posts;
+    if (filter === 'all') {
+      if (selecting) return state.posts;
+      const grouped = new Set(list.map(f => f.id));
+      return state.posts.filter(p => !grouped.has(p.folderId));
+    }
     return state.posts.filter(p => (p.folderId || '') === filter);
   }
 
@@ -63,11 +69,13 @@ function createPhotoFolders(state, api, escape, render) {
           method:folder ? 'PUT' : 'POST', body:JSON.stringify({name})
         });
         return () => {
-          list = list.filter(f => f.id !== saved.id).concat(saved).sort((a,b) => a.name.localeCompare(b.name,'es'));
+          if (manager && bar?.isConnected) {
+            list = list.filter(f => f.id !== saved.id).concat(saved).sort((a,b) => a.name.localeCompare(b.name,'es'));
+          }
           if (forUpload) {
             upload.add(new Option(saved.name,saved.id));
             upload.value = saved.id;
-            if (bar?.isConnected && !selecting && !$('profile-section').classList.contains('hidden')) paint();
+            if (manager && bar?.isConnected && !selecting) paint();
           } else {
             filter = folder ? saved.id : 'all';
             refresh();
@@ -102,7 +110,7 @@ function createPhotoFolders(state, api, escape, render) {
         await api(endpoint + '/move', {method:'PUT',body:JSON.stringify({folderId,posts})});
         return () => {
           state.posts.forEach(p => { if (selected.has(p.id)) p.folderId = folderId; });
-          filter = folderId || '';
+          filter = folderId || 'all';
           refresh();
           feedback('Fotos organizadas.');
         };
@@ -132,10 +140,17 @@ function createPhotoFolders(state, api, escape, render) {
   }
 
   function paint() {
+    const covers = new Map();
     const counts = new Map();
     for (const post of state.posts) {
       const id = post.folderId || '';
+      if (id && !covers.has(id)) covers.set(id,post);
       counts.set(id,(counts.get(id) || 0)+1);
+    }
+    if (!manager) {
+      bar.innerHTML = '';
+      paintAlbums(counts, covers);
+      return;
     }
     const rows = [{id:'',name:'Sin carpeta'}, ...list].map(f => ({id:f.id,name:f.name+' ('+(counts.get(f.id)||0)+')'}));
     bar.innerHTML = selecting
@@ -145,13 +160,13 @@ function createPhotoFolders(state, api, escape, render) {
       : `<div class="folder-row">
           <span class="material-symbols-rounded" aria-hidden="true">folder</span>
           <select id="folder-filter" class="m3-field" aria-label="Filtrar por carpeta">
-            <option value="all">Todas (${state.posts.length})</option>${options(rows)}
+            <option value="all">Perfil (${state.posts.length})</option>${options(rows)}
           </select>
           <button type="button" class="m3-btn-tonal" id="folder-new">Nueva carpeta</button>
         </div>
         <div class="folder-row">
-          ${active() ? '<button type="button" class="m3-btn-text" id="folder-rename">Renombrar</button><button type="button" class="m3-btn-text" id="folder-delete">Eliminar</button>' : '<p>Solo tu protectora ve las carpetas.</p>'}
-          ${list.length && visible().length ? '<button type="button" class="m3-btn-outlined" id="folder-select">Seleccionar</button>' : ''}
+          ${active() ? '<button type="button" class="m3-btn-text" id="folder-rename">Renombrar</button><button type="button" class="m3-btn-text" id="folder-delete">Eliminar</button>' : '<p>Las carpetas con fotos son públicas.</p>'}
+          ${list.length && (filter === 'all' ? state.posts.length : visible().length) ? '<button type="button" class="m3-btn-outlined" id="folder-select">Seleccionar</button>' : ''}
         </div>`;
     if (selecting) {
       $('folder-cancel').onclick = cancelSelection;
@@ -167,9 +182,55 @@ function createPhotoFolders(state, api, escape, render) {
       if ($('folder-select')) $('folder-select').onclick = () => {
         selecting = true;
         paint();
-        markSelection();
+        render();
         document.querySelector('#posts-stream [data-thumbnail]')?.focus({preventScroll:true});
       };
+      paintAlbums(counts, covers);
+    }
+  }
+
+  function paintAlbums(counts, covers) {
+    if (filter !== 'all') {
+      bar.insertAdjacentHTML('beforeend', `<div class="folder-heading">
+        <button type="button" class="m3-btn-text" data-back-folders>
+          <span aria-hidden="true" class="material-symbols-rounded">arrow_back</span>Volver
+        </button>
+        <h3>${escape(active()?.name || 'Sin carpeta')}</h3>
+      </div>`);
+      bar.querySelector('[data-back-folders]').onclick = () => {
+        const previous = filter;
+        filter = 'all';
+        refresh();
+        (bar.querySelector('[data-folder="' + previous + '"]') || $('folder-filter'))?.focus({preventScroll:true});
+      };
+      return;
+    }
+    if (!covers.size) return;
+    const cards = list.filter(f => covers.has(f.id)).map(f => {
+      const count = counts.get(f.id);
+      return `<button type="button" class="folder-card" data-folder="${f.id}">
+        <img loading="lazy" src="${escape(covers.get(f.id).imageUrl)}" alt="">
+        <span aria-hidden="true" class="material-symbols-rounded">folder</span>
+        <strong>${escape(f.name)}</strong>
+        <small>${count} ${count === 1 ? 'foto' : 'fotos'}</small>
+      </button>`;
+    });
+    bar.insertAdjacentHTML('beforeend', `<div class="profile-album folder-grid">${cards.join('')}</div>
+      ${visible().length ? '<h3 class="loose-heading">Otras fotos</h3>' : ''}`);
+    bar.querySelectorAll('[data-folder]').forEach(button => {
+      button.onclick = () => {
+        filter = button.dataset.folder;
+        refresh();
+        bar.querySelector('[data-back-folders]').focus();
+      };
+    });
+  }
+
+  function leaveProfile() {
+    if (!bar?.isConnected || $('profile-section').classList.contains('hidden')) return;
+    if (selecting || filter !== 'all') {
+      filter = 'all';
+      refresh();
     }
   }
 
@@ -177,8 +238,7 @@ function createPhotoFolders(state, api, escape, render) {
     if (!selecting) return;
     selecting = false;
     selected.clear();
-    if (bar?.isConnected) paint();
-    markSelection();
+    if (bar?.isConnected) { paint(); render(); }
   }
 
   function refresh() {
@@ -192,8 +252,11 @@ function createPhotoFolders(state, api, escape, render) {
     bar = null;
     selecting = false;
     selected.clear();
-    if (!detail.pet.canManageFolders) return;
-    list = detail.folders;
+    manager = detail.pet.canManageFolders;
+    if (profileId !== detail.pet.id) filter = 'all';
+    profileId = detail.pet.id;
+    list = detail.folders || [];
+    if (!manager && !list.length) return;
     if (filter && !active()) filter = 'all';
     bar = document.createElement('div');
     bar.className = 'folder-tools';
@@ -229,11 +292,13 @@ function createPhotoFolders(state, api, escape, render) {
     dialog.close();
     $('folder-body').replaceChildren();
     filter = 'all';
+    manager = false;
+    profileId = null;
     list = [];
     bar = null;
     cancelSelection();
     upload.replaceChildren();
   }
-  return {mount,visible,markSelection,toggle,cancelSelection,reset,prepareUpload,
+  return {mount,visible,overview:() => filter === 'all',markSelection,toggle,leaveProfile,reset,prepareUpload,
     uploadId:() => state.myPet?.canManageFolders ? upload.value : ''};
 }

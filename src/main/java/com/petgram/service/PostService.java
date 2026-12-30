@@ -93,8 +93,10 @@ public class PostService {
         Set<UUID> followedPetIds = petService.getFollowedPetIds(myPet.getId());
         PetDtos.PetSummary summary = petService.toPetSummary(target, myPet.getId());
         List<Post> posts = postRepository.findByPetIdOrderByCreatedAtDesc(target.getId());
-        return new PetDtos.PetDetailResponse(summary, mapPostsBatch(posts, myPet.getId(), followedPetIds),
-                summary.canManageFolders() ? folders.list(userId) : List.of());
+        var albums = summary.canManageFolders() ? folders.list(userId)
+                : posts.stream().anyMatch(post -> post.getFolderId() != null)
+                    ? folders.published(targetPetId) : List.<PetDtos.Folder>of();
+        return new PetDtos.PetDetailResponse(summary, mapPostsBatch(posts, myPet.getId(), followedPetIds, true), albums);
     }
 
     @Transactional
@@ -177,6 +179,10 @@ public class PostService {
     }
 
     private List<PostDtos.PostItem> mapPostsBatch(List<Post> posts, UUID viewerPetId, Set<UUID> followedPetIds) {
+        return mapPostsBatch(posts, viewerPetId, followedPetIds, false);
+    }
+
+    private List<PostDtos.PostItem> mapPostsBatch(List<Post> posts, UUID viewerPetId, Set<UUID> followedPetIds, boolean profile) {
         if (posts.isEmpty()) {
             return List.of();
         }
@@ -239,7 +245,7 @@ public class PostService {
                     authorDto,
                     shelters.get(post.getId()),
                     tags.get(post.getId()),
-                    isMine ? post.getFolderId() : null,
+                    (profile || isMine) ? post.getFolderId() : null,
                     post.getImageUrl(),
                     post.getCaption(),
                     postLikes.size(),

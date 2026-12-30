@@ -708,7 +708,7 @@
       showOnboardingView();
       return;
     }
-    folders.cancelSelection();
+    if (state.activeTab === 'my-profile' || state.activeTab === 'pet-profile') folders.leaveProfile();
     state.activeTab = tab;
     $('adoption-view').hidden = !adopting;
     $('social-page').classList.toggle('hidden', messages || adopting);

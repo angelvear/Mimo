@@ -34,6 +34,14 @@ public class FolderService {
                 Map.of("pet",owner(userId)), (rs,i) -> new Folder(rs.getObject("id",UUID.class),rs.getString("name")));
     }
 
+    public List<Folder> published(UUID petId) {
+        return db.query("""
+                SELECT f.id, f.name FROM photo_folders f WHERE f.pet_id=:pet
+                AND EXISTS (SELECT 1 FROM posts p WHERE p.pet_id=f.pet_id AND p.folder_id=f.id)
+                ORDER BY lower(f.name)
+                """, Map.of("pet",petId), (rs,i) -> new Folder(rs.getObject("id",UUID.class),rs.getString("name")));
+    }
+
     private void check(boolean found) {
         if (!found) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la carpeta o alguna foto.");
     }

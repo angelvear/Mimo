@@ -67,7 +67,32 @@ body:has(:is(#profile-post,.album-confirm)[open]) { overflow:hidden }
   #album-position { font-size:14px }
 }
 
-/* Organización privada de la protectora */
+/* Carpetas públicas del perfil */
+.folder-grid { margin-top:12px }
+.folder-card {
+  position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:flex-end;
+  aspect-ratio:1; min-width:0; border-radius:16px; overflow:hidden; padding:12px;
+  background:var(--md-sys-color-primary); color:white; text-align:left;
+}
+.folder-card img, .folder-card::before { position:absolute; inset:0; width:100%; height:100%; z-index:-1; object-fit:cover }
+.folder-card::before { content:""; background:linear-gradient(transparent 25%,#170b06da); z-index:0 }
+.folder-card strong, .folder-card small { position:relative; font-size:16px; line-height:1.3 }
+.folder-card strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; font-weight:600 }
+.folder-card small { font-size:13px }
+.folder-card .material-symbols-rounded {
+  position:absolute; top:8px; left:8px; padding:4px; border-radius:9px; font-size:20px;
+  color:var(--md-sys-color-primary); background:var(--md-sys-color-surface); font-variation-settings:'FILL' 1
+}
+.folder-heading { display:flex; align-items:center; gap:12px; margin-top:12px }
+.folder-heading h3 { font:500 20px/1.2 Outfit,sans-serif; overflow-wrap:anywhere; min-width:0 }
+.loose-heading { margin-top:20px; font-weight:500 }
+@media(max-width:540px) {
+  .folder-card { padding:8px; border-radius:12px }
+  .folder-card strong { font-size:14px; -webkit-line-clamp:1 }
+  .folder-card small { font-size:12px }
+  .folder-card .material-symbols-rounded { top:6px; left:6px; font-size:17px }
+}
+
 .folder-tools { margin-bottom:16px; color:var(--md-sys-color-on-surface-variant); font-size:14px }
 .folder-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
 .folder-row + .folder-row { margin-top:10px }

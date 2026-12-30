@@ -26,7 +26,7 @@ function createProfileAlbum(folders, renderCard, escape) {
   function render() {
     posts = folders.visible();
     if (!posts.length) {
-      stream.innerHTML = '<p class="text-sm text-center py-8">Esta carpeta está vacía. Selecciona fotos en «Todas» para moverlas aquí.</p>';
+      stream.innerHTML = folders.overview() ? '' : '<p class="text-sm text-center py-8">No hay fotos aquí. Vuelve al perfil y pulsa «Seleccionar» para organizar las fotos.</p>';
       return;
     }
     // Mantener los botones originales para devolver el foco al cerrar la publicación.

@@ -4,9 +4,9 @@ Red social estilo Instagram centrada en mascotas, construida con **Spring Boot 3
 
 ## Carpetas de protectoras
 
-En el perfil de una protectora registrada, abre **Publicaciones → Nueva carpeta** y escribe el nombre del animal. Para organizar publicaciones existentes, pulsa **Seleccionar**, marca las fotos y elige **Mover**. El filtro **Todas** muestra el álbum completo. **Sin carpeta** incluye las fotos anteriores a esta función y las que se han sacado de una carpeta.
+En el perfil de una protectora registrada, abre **Publicaciones → Nueva carpeta** y escribe el nombre del animal. Para organizar publicaciones existentes, pulsa **Seleccionar**, marca las fotos y elige **Mover**. La vista **Perfil** muestra primero las carpetas y después las fotos sueltas. Al pulsar **Seleccionar** en esta vista se muestran todas las fotos para poder reorganizarlas. **Sin carpeta** incluye las fotos anteriores a esta función y las que se han sacado de una carpeta.
 
-Cada publicación puede estar en una carpeta. En **Nueva foto** puedes elegirla o crearla, también si publicas una ficha de adopción. Solo la cuenta de la protectora ve las carpetas. Las fotos siguen siendo públicas y conservan sus comentarios, me gusta y etiquetas de adopción al moverlas o eliminar la carpeta.
+Cada publicación puede estar en una carpeta. En **Nueva foto** puedes elegirla o crearla, también si publicas una ficha de adopción. Todos los usuarios de Mimo pueden abrir las carpetas con fotos desde el perfil. Solo la protectora puede organizarlas o ver las carpetas vacías. Inicio muestra cada publicación por separado. Las fotos siguen siendo públicas y conservan sus comentarios, me gusta y etiquetas de adopción al moverlas o eliminar la carpeta.
 
 La migración V9 requiere PostgreSQL 15 o posterior. Se aplica al arrancar con Flyway.
 
