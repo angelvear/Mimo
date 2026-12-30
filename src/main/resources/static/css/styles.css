@@ -757,6 +757,10 @@ label[for]:focus-within {
   background-color: var(--md-sys-color-scrim);
 }
 
+#modal-new-post .m3-dialog {
+  background-color: var(--md-sys-color-surface-container-low);
+}
+
 .m3-dialog {
   background-color: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
