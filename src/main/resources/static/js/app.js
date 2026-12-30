@@ -68,7 +68,7 @@
     posts: [],
     followingPets: [],
     discoverPets: [],
-    authConfig: { googleClientId: '', googleDemoEnabled: false },
+    authConfig: { googleClientId: '', demoAccountEnabled: false },
     activeDialogId: null,
     lastFocusedTrigger: null,
     pendingDelete: null // { type: 'post' | 'comment', postId, commentId }
@@ -164,7 +164,6 @@
   }
 
   // Gestión accesible de diálogos (inert de fondo, trampa de foco, retorno al disparador)
-  const DIALOG_IDS = ['modal-new-post', 'modal-edit-pet', 'modal-confirm-delete'];
 
   function getRootViews() {
     return [$('view-landing'), $('view-auth'), $('view-onboarding'), $('view-app')].filter(Boolean);
@@ -306,6 +305,8 @@
   }
 
   function clearSession() {
+    $('modal-confirm-delete').close();
+    album.close();
     chat.stop();
     if (state.activeTab === 'messages') history.replaceState(null, '', '/');
     $('account-dialog')?.close();
@@ -358,13 +359,16 @@
     focusViewHeading('onboarding-heading');
   }
 
+  let streamVersion = 0;
+
   async function showMainAppView(initialTab = 'feed') {
     hideAllRootViews();
     $('view-app').classList.remove('hidden');
     chat.start();
     window.scrollTo({ top: 0, behavior: 'auto' });
+    const version = ++streamVersion;
     await refreshSidebarData();
-    await switchTab(initialTab);
+    if (version === streamVersion) await switchTab(initialTab);
   }
 
   // =========================================================
@@ -470,17 +474,11 @@
     try {
       const cfg = await apiFetch('/api/auth/config');
       state.authConfig = cfg;
-      if (!cfg.googleDemoEnabled) {
+      if (!cfg.demoAccountEnabled) {
         $('btn-hero-demo').parentElement.style.display = 'none';
         $('btn-quick-bruno').parentElement.style.display = 'none';
       }
-      if (!cfg.googleClientId) {
-        if (cfg.googleDemoEnabled) {
-          $('btn-google-demo').classList.remove('hidden');
-          $('auth-divider').classList.remove('hidden');
-        }
-        return;
-      }
+      if (!cfg.googleClientId) return;
       const script = document.createElement('script');
       script.src = 'https://accounts.google.com/gsi/client?hl=es';
       script.async = true;
@@ -648,6 +646,8 @@
       chat.leave();
       history.replaceState(null, '', '/');
     }
+    album.close();
+    ++streamVersion;
     state.activeTab = tab;
     $('social-page').classList.toggle('hidden', messages);
     document.querySelector('#view-app .skip-link').href = messages ? '#dm-heading' : '#main-content';
@@ -730,6 +730,7 @@
   // CARGA Y RENDERIZADO DE POSTS (M3 OUTLINED PHOTO CARDS)
   // =========================================================
   async function loadFeed(feedType, petId) {
+    const version = ++streamVersion;
     const stream = $('posts-stream');
     stream.innerHTML = `<div class="py-16 text-center text-[0.875rem] text-on-surface-variant">Cargando fotografías…</div>`;
     try {
@@ -737,9 +738,12 @@
       if (petId) {
         url += `&petId=${encodeURIComponent(petId)}`;
       }
-      state.posts = await apiFetch(url);
+      const posts = await apiFetch(url);
+      if (version !== streamVersion) return;
+      state.posts = posts;
       renderPostsStream(feedType);
     } catch (err) {
+      if (version !== streamVersion) return;
       stream.innerHTML = `<div role="alert" class="m3-error-banner px-4 py-3">${escapeHtml(err.message)}</div>`;
     }
   }
@@ -813,6 +817,10 @@
       return;
     }
 
+    if (contextType === 'profile') {
+      album.render();
+      return;
+    }
     stream.innerHTML = state.posts.map(renderPostCardHtml).join('');
   }
 
@@ -864,7 +872,7 @@
         </div>
 
         <!-- Acciones, pie de foto y comentarios -->
-        <div class="px-4 pt-2 pb-3 space-y-2">
+        <div class="post-discussion px-4 pt-2 pb-3 space-y-2">
           <div class="flex items-center justify-between gap-4">
             <div class="flex items-center gap-2 -ms-2">
               <button type="button" data-like-post="${post.id}" aria-pressed="${post.likedByMe}" aria-label="${post.likedByMe ? 'Quitar me gusta' : 'Me gusta'}" class="h-10 px-2.5 rounded-full inline-flex items-center gap-1.5 text-[0.875rem] font-medium transition-colors">
@@ -909,6 +917,8 @@
   // VISTA DE PERFIL DE MASCOTA (PROPIA O AJENA)
   // =========================================================
   async function loadAndRenderPetProfile(petId) {
+    const version = ++streamVersion;
+    if (!$('profile-post').open) $('posts-stream').replaceChildren();
     $('feed-header-box').classList.add('hidden');
     $('favorites-strip-container').classList.add('hidden');
     const profileSection = $('profile-section');
@@ -917,6 +927,7 @@
 
     try {
       const detail = await apiFetch(`/api/pets/${petId}`);
+      if (version !== streamVersion) return;
       const p = detail.pet;
       state.posts = detail.posts;
       document.title = `${p.name} | Mimo`;
@@ -983,6 +994,7 @@
 
       renderPostsStream('profile');
     } catch (err) {
+      if (version !== streamVersion) return;
       profileSection.innerHTML = `<div role="alert" class="m3-error-banner px-4 py-3">${escapeHtml(err.message)}</div>`;
     }
   }
@@ -1002,6 +1014,7 @@
       const res = await apiFetch(`/api/posts/${postId}/like-toggle`, { method: 'POST' });
       post.likedByMe = res.likedByMe;
       post.likesCount = res.likesCount;
+      album.updateStats(post);
 
       const countEl = $(`like-count-${postId}`);
       const iconEl = $(`like-icon-${postId}`);
@@ -1071,12 +1084,13 @@
       : 'Este comentario se eliminará de forma permanente.';
     $('btn-confirm-delete').textContent = isPost ? 'Eliminar publicación' : 'Eliminar comentario';
     $('confirm-delete-error').classList.add('hidden');
-    openDialog('modal-confirm-delete', $('btn-cancel-delete'));
+    $('modal-confirm-delete').showModal();
+    $('btn-cancel-delete').focus();
   }
 
   function closeConfirmDeleteModal() {
     state.pendingDelete = null;
-    closeDialog('modal-confirm-delete');
+    $('modal-confirm-delete').close();
   }
 
   async function executePendingDelete() {
@@ -1093,6 +1107,7 @@
     try {
       if (isPost) {
         await apiFetch(`/api/posts/${target.postId}`, { method: 'DELETE' });
+        album.close();
         state.posts = state.posts.filter((p) => p.id !== target.postId);
         renderPostsStream(state.activeTab === 'favorites' ? 'favorites' : (state.activeTab === 'feed' ? 'all' : 'profile'));
         await refreshSidebarData();
@@ -1328,37 +1343,6 @@
       }
     });
 
-    // Botón Google Demo en entorno local
-    $('btn-google-demo').addEventListener('click', () => {
-      const box = $('google-demo-box');
-      box.classList.toggle('hidden');
-      if (!box.classList.contains('hidden')) {
-        $('input-google-demo-email').focus();
-      }
-    });
-
-    $('btn-google-demo-submit').addEventListener('click', async () => {
-      const demoEmail = $('input-google-demo-email').value.trim();
-      if (!demoEmail) {
-        showAuthError('Escribe un correo de Google para continuar.');
-        $('input-google-demo-email').focus();
-        return;
-      }
-      const btn = $('btn-google-demo-submit');
-      setButtonLoading(btn, true, 'Entrando…', 'Entrar');
-      try {
-        const session = await apiFetch('/api/auth/google', {
-          method: 'POST',
-          body: JSON.stringify({ demoEmail })
-        });
-        await handlePostLogin(session);
-      } catch (err) {
-        showAuthError(err.message);
-      } finally {
-        setButtonLoading(btn, false, 'Entrando…', 'Entrar');
-      }
-    });
-
     // Acceso rápido con cuenta semilla Bruno
     $('btn-quick-bruno').addEventListener('click', () => {
       loginAsBrunoDemo($('btn-quick-bruno'), 'Entrar como Bruno');
@@ -1503,6 +1487,7 @@
     // Diálogo confirmar eliminación
     $('btn-cancel-delete').addEventListener('click', closeConfirmDeleteModal);
     $('btn-confirm-delete').addEventListener('click', executePendingDelete);
+    $('modal-confirm-delete').addEventListener('cancel', () => { state.pendingDelete = null; });
     $('modal-confirm-delete').addEventListener('click', (e) => {
       if (e.target === $('modal-confirm-delete')) closeConfirmDeleteModal();
     });
@@ -1511,9 +1496,7 @@
     document.addEventListener('keydown', (e) => {
       trapFocusInActiveDialog(e);
       if (e.key === 'Escape') {
-        if (!$('modal-confirm-delete').classList.contains('hidden')) {
-          closeConfirmDeleteModal();
-        } else if (!$('modal-new-post').classList.contains('hidden')) {
+        if (!$('modal-new-post').classList.contains('hidden')) {
           closeNewPostModal();
         } else if (!$('modal-edit-pet').classList.contains('hidden')) {
           closeEditPetModal();
@@ -1672,10 +1655,10 @@
 
   const shelters = createShelterFeed(apiFetch, escapeHtml, state, showToast, () => {
     clearSession();
-    $('google-demo-box').classList.add('hidden');
     $('auth-email').value = $('auth-password').value = '';
     showAuthView('register');
   });
+  const album = createProfileAlbum(state, renderPostCardHtml, escapeHtml);
   const chat = createDirectChat(apiFetch, renderAvatarHtml, escapeHtml);
   document.addEventListener('DOMContentLoaded', bootstrap);
 })();

@@ -18,14 +18,14 @@ public class GoogleTokenVerifier {
     public record GoogleIdentity(String sub, String email) {}
 
     private final String googleClientId;
-    private final boolean demoEnabled;
+    private final boolean demoAccount;
     private final GoogleIdTokenVerifier verifier;
 
     public GoogleTokenVerifier(
             @Value("${app.google.client-id:}") String googleClientId,
-            @Value("${app.google.demo-enabled:true}") boolean demoEnabled) {
+            @Value("${app.demo-account:false}") boolean demoAccount) {
         this.googleClientId = googleClientId != null ? googleClientId.trim() : "";
-        this.demoEnabled = demoEnabled && this.googleClientId.isBlank();
+        this.demoAccount = demoAccount;
         this.verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), GsonFactory.getDefaultInstance())
                 .setAudience(List.of(this.googleClientId))
                 .build();
@@ -35,31 +35,19 @@ public class GoogleTokenVerifier {
         return googleClientId;
     }
 
-    public boolean isDemoEnabled() {
-        return demoEnabled;
+    public boolean hasDemoAccount() {
+        return demoAccount;
     }
 
-    public GoogleIdentity verify(String credential, String demoEmail) {
-        if (credential != null && !credential.isBlank()) {
-            return verifyRealIdToken(credential.trim());
-        }
-        if (demoEnabled && demoEmail != null && !demoEmail.isBlank()) {
-            String cleanEmail = demoEmail.trim().toLowerCase();
-            if (!cleanEmail.contains("@") || !cleanEmail.contains(".")) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Introduce un correo de Google válido.");
-            }
-            return new GoogleIdentity("google-demo-" + cleanEmail, cleanEmail);
-        }
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "Falta la credencial de Google.");
-    }
-
-    private GoogleIdentity verifyRealIdToken(String idToken) {
+    public GoogleIdentity verify(String idToken) {
         if (googleClientId.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "El acceso con Google aún no está configurado.");
         }
+        if (idToken == null || idToken.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta la credencial de Google.");
+        }
         try {
-            var token = verifier.verify(idToken);
+            var token = verifier.verify(idToken.trim());
             if (token != null) {
                 var payload = token.getPayload();
                 if (Boolean.TRUE.equals(payload.getEmailVerified()) && payload.getEmail() != null

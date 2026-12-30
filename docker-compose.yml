@@ -36,8 +36,6 @@ services:
       JWT_SECRET: ${JWT_SECRET:-petgram-dev-secret-key-change-in-production-min-32-bytes-long}
       STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
       STORAGE_LOCAL_DIR: /app/uploads
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_DEMO_ENABLED: ${GOOGLE_DEMO_ENABLED:-true}
       SUPABASE_PROJECT_REF: ${SUPABASE_PROJECT_REF:-}
       SUPABASE_POOLER_HOST: ${SUPABASE_POOLER_HOST:-}
       SUPABASE_DB_PASSWORD: ${SUPABASE_DB_PASSWORD:-}

@@ -6,5 +6,6 @@ spring:
       maximum-pool-size: 4
       minimum-idle: 1
 app:
+  demo-account: false
   google:
-    demo-enabled: false
+    client-id: ${GOOGLE_CLIENT_ID:}

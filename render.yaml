@@ -12,8 +12,6 @@ services:
         value: "-Xmx240m -Xss512k -XX:ActiveProcessorCount=2"
       - key: JWT_SECRET
         generateValue: true
-      - key: GOOGLE_DEMO_ENABLED
-        value: "false"
       - key: SUPABASE_PROJECT_REF
         sync: false
       - key: SUPABASE_POOLER_HOST

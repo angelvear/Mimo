@@ -49,7 +49,7 @@ public class AuthController {
     public AuthDtos.AuthConfigResponse getConfig() {
         return new AuthDtos.AuthConfigResponse(
                 googleTokenVerifier.getGoogleClientId(),
-                googleTokenVerifier.isDemoEnabled()
+                googleTokenVerifier.hasDemoAccount()
         );
     }
 
@@ -92,7 +92,7 @@ public class AuthController {
     @PostMapping("/google")
     @Transactional
     public AuthDtos.AuthSessionResponse googleAuth(@RequestBody AuthDtos.GoogleAuthRequest req) {
-        GoogleTokenVerifier.GoogleIdentity identity = googleTokenVerifier.verify(req.credential(), req.demoEmail());
+        GoogleTokenVerifier.GoogleIdentity identity = googleTokenVerifier.verify(req.credential());
 
         Optional<UserAccount> bySub = userRepository.findByGoogleSub(identity.sub());
         UserAccount user;

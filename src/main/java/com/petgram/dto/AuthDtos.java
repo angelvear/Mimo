@@ -11,7 +11,7 @@ public final class AuthDtos {
 
     public record AuthConfigResponse(
             String googleClientId,
-            boolean googleDemoEnabled
+            boolean demoAccountEnabled
     ) {}
 
     public record RegisterRequest(
@@ -34,8 +34,7 @@ public final class AuthDtos {
     ) {}
 
     public record GoogleAuthRequest(
-            String credential,
-            String demoEmail
+            String credential
     ) {}
 
     public record UserSummary(
