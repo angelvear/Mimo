@@ -142,4 +142,79 @@ dialog .gallery .frame{height:min(38vh,360px)}
   .card + .actions { display:grid;grid-template-columns:repeat(4,1fr);gap:8px }
   .card + .actions button { flex-direction:column;gap:4px;padding:8px 4px }
 }
+
+.requests-toolbar { display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px }
+.request-meta { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px }
+.status-badge { font-size:12px;padding:4px 10px }
+.paperwork-ready-badge {
+  display:inline-flex;align-items:center;gap:8px;margin:10px 0 4px;padding:8px 14px;
+  border-radius:16px;background:#e4f0e2;color:#274e2f;font-size:13px;font-weight:500;max-width:100%;
+}
+.paperwork-ready-badge .material-symbols-rounded { font-size:18px;flex-shrink:0 }
+.paperwork-pending-hint { display:block;margin:8px 0 4px;color:#786155 }
+
+.paperwork-panel {
+  margin:14px 0;padding:16px 18px;border-radius:20px;background:#fffaf5;border:1px solid var(--line);
+}
+.paperwork-head {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #eadcd1;
+}
+.paperwork-head h4 {
+  display:flex;align-items:center;gap:8px;margin:0;font-family:Outfit,sans-serif;font-size:17px;font-weight:600;color:var(--brick);
+}
+.paperwork-head .material-symbols-rounded { font-size:20px }
+.paperwork-grid {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0;
+}
+.paperwork-item { min-width:0;padding:6px 0;border-bottom:1px solid #f2e7de }
+.paperwork-item.is-wide { grid-column:1 / -1 }
+.paperwork-item dt { font-size:12px;font-weight:600;letter-spacing:.02em;color:#6d5549;text-transform:uppercase }
+.paperwork-item dd { margin:3px 0 0;font-size:15px;color:#2d1e17;overflow-wrap:anywhere }
+.paperwork-empty { color:#8b7366;font-style:italic;font-size:14px }
+.paperwork-actions { display:flex;flex-wrap:wrap;gap:8px;margin-top:14px }
+.paperwork-missing-note {
+  display:flex;align-items:flex-start;gap:8px;margin:12px 0 0;padding:10px 12px;
+  border-radius:14px;background:#f7ece4;color:#5d3425;font-size:13px;line-height:1.45;
+}
+.paperwork-missing-note .material-symbols-rounded { font-size:18px;flex-shrink:0;margin-top:1px }
+.paperwork-incomplete-alert {
+  margin-top:12px;padding:12px 14px;border-radius:16px;background:#f7ece4;border:1px solid #e4c9b8;
+  display:flex;flex-direction:column;gap:10px;align-items:flex-start;
+}
+.paperwork-incomplete-alert p { display:flex;align-items:flex-start;gap:8px;margin:0;font-size:14px;color:#4f2618 }
+.paperwork-incomplete-alert .material-symbols-rounded { font-size:20px;flex-shrink:0;color:var(--brick) }
+
+.paperwork-fieldset {
+  border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:14px 0;background:#fffcf9;min-width:0;
+}
+.paperwork-fieldset legend {
+  font-family:Outfit,sans-serif;font-weight:600;font-size:16px;color:var(--brick);padding:0 6px;
+}
+.paperwork-privacy {
+  display:flex;align-items:flex-start;gap:8px;margin:6px 0 12px;padding:10px 12px;
+  border-radius:14px;background:#f7ece4;color:#5c3324;font-size:13px;line-height:1.45;
+}
+.paperwork-privacy .material-symbols-rounded { font-size:18px;flex-shrink:0;margin-top:2px;color:var(--brick) }
+.paperwork-privacy p { margin:0 }
+.paperwork-form-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px }
+.paperwork-form-grid label { min-width:0;margin:8px 0 }
+.paperwork-form-grid .pw-wide { grid-column:1 / -1 }
+.paperwork-prefs-box {
+  margin-top:18px;padding-top:14px;border-top:1px solid var(--line);
+}
+.paperwork-prefs-box h3 { margin:0 0 6px;font-size:17px }
+.paperwork-prefs-box p { margin:0 0 10px;font-size:14px;color:#654f44 }
+
+@media (max-width:560px) {
+  .paperwork-grid, .paperwork-form-grid { grid-template-columns:1fr }
+  .paperwork-panel { padding:14px }
+  .paperwork-actions button, .paperwork-incomplete-alert button { width:100% }
+  .requests-toolbar button { flex:1 1 auto }
+}
+}
+@media print {
+  body:has(#adoption-view dialog[open] .print-fallback-sheet) > *:not(#view-app) { display:none !important }
+  #adoption-view dialog[open] .form-actions,
+  #adoption-view dialog[open] > .row button { display:none !important }
 }

@@ -3,7 +3,7 @@ function createShelterFeed(api, esc, state, toast, registerAccount) {
   const modal = byId('feed-adoption'), content = modal.querySelector('.shelter-fields');
   const error = modal.querySelector('[role=alert]');
   const fields = byId('listing-fields'), offer = byId('offer-adoption');
-  let prefs, account, animal, version = 0;
+  let prefs, account, animal, adopterProfile = null, version = 0;
   const ui = adoptionForms(esc, modal, open, () => prefs, () => account);
   const endpoint = '/api/adoptions';
   const canApply = a => ['Disponible','En proceso','Urgente','En acogida'].includes(a.status);
@@ -16,7 +16,7 @@ function createShelterFeed(api, esc, state, toast, registerAccount) {
     modal.scrollTop = 0;
   }
   modal.querySelector('.shelter-head button').onclick = () => modal.close();
-  modal.onclose = () => { version++; content.replaceChildren(); animal = account = prefs = null; };
+  modal.onclose = () => { version++; content.replaceChildren(); animal = account = prefs = adopterProfile = null; };
   byId('register-shelter').onclick = async () => {
     const current = ++version;
     open('Registrar una protectora', '<p>Comprobando la cuenta…</p>');
@@ -125,6 +125,7 @@ function createShelterFeed(api, esc, state, toast, registerAccount) {
       '<details><summary>Revisar mis respuestas</summary>'+ui.summary(ui.forSpecies(prefs,animal.species))+
       '<button type="button" class="m3-btn-text" data-step="prefs">Editar respuestas</button></details>'+
       ui.field('message','','area','Cuéntale cómo sería su hogar',true)+
+      '<fieldset class="paperwork-fieldset"><legend>Datos de papeleo (opcional ahora)</legend>'+ui.paperworkFields(adopterProfile||{},{embedded:true})+'</fieldset>'+
       ui.field('adult',false,'check',ui.fields.adult,true),'Confirmar solicitud'));
   }
   function openEdit() {
@@ -161,6 +162,8 @@ function createShelterFeed(api, esc, state, toast, registerAccount) {
       animal.d = JSON.parse(animal.details);
       account = profile;
       prefs = JSON.parse(account.answers || '{}');
+      adopterProfile = account.demo ? null : await api(endpoint + '/adopter-profile').catch(() => null);
+      if (current !== version || !modal.open) return;
       detail();
     } catch (e) { if (current === version) open('Adopción',esc(e.message)); }
   });
@@ -224,7 +227,18 @@ function createShelterFeed(api, esc, state, toast, registerAccount) {
         if (ui.match(animal).blocked) detail();
         else confirmRequest();
       } else if (action === 'apply') {
-        await api(endpoint+'/'+id+'/request',{method:'POST',body:JSON.stringify(data)});
+        const pw = ui.paperworkPayload(data);
+        const initialEmail = String(adopterProfile?.email ?? '').trim();
+        const includePaperwork = ui.hasPaperworkValues(pw) || ui.hasPaperworkValues(adopterProfile) || pw.email !== initialEmail;
+        const payload = { adult: Boolean(data.adult), message: data.message };
+        if (includePaperwork) payload.adopterData = pw;
+        const idleLabel = submit.textContent;
+        submit.textContent = 'Guardando…';
+        try {
+          await api(endpoint+'/'+id+'/request',{method:'POST',body:JSON.stringify(payload)});
+        } finally {
+          submit.textContent = idleLabel;
+        }
         for (const post of state.posts) {
           if (post.adoption?.id !== id) continue;
           post.adoption.requested = true;

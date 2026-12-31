@@ -8,7 +8,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 const icon = i => '<span aria-hidden="true" class="material-symbols-rounded">'+i+'</span>';
 const btn = (act,label,i='',primary=false,id='') => `<button type="button" class="${primary?'primary':''}" ${act==="share"?'aria-label="Compartir"':""} data-action="${act}" data-id="${id}">${i?icon(i):''}${label}</button>`;
 const tabs=['Descubrir','Favoritos','Solicitudes','Matches','Protectoras'];
-let tab=0, items=[], requests=[], account={}, prefs={}, historyStack=[], busy=false, timer, editReturnId=null;
+let tab=0, items=[], requests=[], account={}, prefs={}, adopterProfile=null, historyStack=[], busy=false, timer, editReturnId=null;
 function notice(msg){
   const n=modal.open?$('dialog [role=alert]'):$('#notice');
   n.hidden=false;n.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>{n.textContent='';n.hidden=true},4500);
@@ -30,8 +30,11 @@ async function api(path='',method='GET',data){
 async function load(){
   [account,items,requests]=await Promise.all([api('/account'),api(),api('/requests')]);
   if(account.demo){
+    adopterProfile=null;
     account.answers=sessionStorage.getItem('mimoDemoProfile');
     items.forEach(a=>a.choice=sessionStorage.getItem('mimoDemoChoice:'+a.id));
+  }else{
+    adopterProfile=await api('/adopter-profile').catch(()=>null);
   }
   prefs=JSON.parse(account.answers||'{}');
   prefs=forSpecies(prefs,prefs.species);
@@ -44,7 +47,7 @@ async function load(){
   render();
   loadedAt=Date.now();
 }
-const {fields, options, field, form, care, forSpecies, bindCareFields, questionnaire, match, summary, details, listingFields, listingPayload} = adoptionForms(esc,modal,openBox,()=>prefs,()=>account);
+const {fields, options, field, form, care, forSpecies, bindCareFields, questionnaire, match, summary, details, listingFields, listingPayload, paperworkMeta, paperworkFields, paperworkPayload, hasPaperworkValues, missingPaperworkFields, paperworkText, paperworkPrintHtml} = adoptionForms(esc,modal,openBox,()=>prefs,()=>account);
 function publisher(a){
   if(a.demo)return 'Ficha de demostración';
   if(a.title)return a.title+' · Protectora verificada';
@@ -185,13 +188,50 @@ function card(a,count){
 function row(a,extra=''){
   return `<article class="panel"><div class="row"><img class="thumb" src="${esc(a.photo)}" alt=""><b>${esc(a.name)} · ${esc(a.city||a.status)}</b>${a.city?btn('details','Ver ficha','',false,a.id):''}</div>${extra}</article>`;
 }
+function paperworkPanel(r){
+  const d=r.adopterData;
+  if(!d)return '';
+  const missing=missingPaperworkFields(d);
+  const itemsHtml=paperworkMeta.map(m=>{
+    const val=String(d[m.key]??'').trim();
+    if(m.key==='notes'&&!val)return '';
+    return `<div class="paperwork-item${m.wide?' is-wide':''}"><dt>${esc(m.label)}</dt><dd>${val?esc(val):'<span class="paperwork-empty">Sin completar</span>'}</dd></div>`;
+  }).join('');
+  const heading=r.incoming?'Datos del adoptante para papeleo':'Tus datos compartidos para papeleo';
+  const badge=r.incoming?'Desbloqueados al aceptar':'Visibles para la organización';
+  let statusBlock='';
+  if(missing.length){
+    statusBlock=r.incoming
+      ?`<p class="paperwork-missing-note">${icon('info')}<span>Faltan campos por completar (${esc(missing.join(', '))}). El adoptante puede rellenarlos desde su Match; pulsa Actualizar para verlos.</span></p>`
+      :`<div class="paperwork-incomplete-alert"><p>${icon('edit_note')}<span>Faltan datos para el papeleo (${esc(missing.join(', '))}). Complétalos ahora para que la protectora o casa de acogida los reciba al instante.</span></p>${btn('request-paperwork','Completar datos de papeleo','edit',true,r.id)}</div>`;
+  }else if(!r.incoming){
+    statusBlock=`<div class="paperwork-actions">${btn('request-paperwork','Editar mis datos de papeleo','edit',false,r.id)}</div>`;
+  }
+  const orgActions=r.incoming
+    ?`<div class="paperwork-actions">${btn('copy-paperwork','Copiar datos','content_copy',false,r.id)}${btn('print-paperwork','Imprimir / Guardar ficha','print',false,r.id)}</div>`
+    :'';
+  return `<section class="paperwork-panel" aria-label="${esc(heading)}">
+    <div class="paperwork-head"><h4>${icon('assignment_ind')}${esc(heading)}</h4><span class="tag score">${esc(badge)}</span></div>
+    <dl class="paperwork-grid">${itemsHtml}</dl>
+    ${statusBlock}${orgActions}
+  </section>`;
+}
 function requestRow(r){
-  const button=(act,l)=>btn(act,l,'',false,r.id);
-  return row(r,`<small>${r.incoming?'Solicitud recibida':'Solicitud enviada'}</small><p>${esc(r.message)}</p><details><summary>Perfil compartido</summary>${summary(JSON.parse(r.profile))}</details>
+  const button=(act,l,i='',primary=false)=>btn(act,l,i,primary,r.id);
+  let paperworkBlock='';
+  if(r.adopterData){
+    paperworkBlock=paperworkPanel(r);
+  }else if(r.incoming&&['Pendiente','Más información'].includes(r.status)){
+    paperworkBlock=r.hasAdopterPaperworkData
+      ?`<p class="paperwork-ready-badge">${icon('verified_user')}<span>Datos de papeleo preparados · Se desbloquearán al aceptar</span></p>`
+      :`<small class="paperwork-pending-hint">El adoptante aún no ha guardado datos de papeleo.</small>`;
+  }
+  return row(r,`<div class="request-meta"><small>${r.incoming?'Solicitud recibida':'Solicitud enviada'}</small><span class="tag status-badge">${esc(r.status)}</span></div><p>${esc(r.message)}</p><details><summary>Perfil compartido</summary>${summary(JSON.parse(r.profile))}</details>
   ${r.status==='Match'?'<h3>¡Habéis hecho Match!</h3><p>Ya podéis conoceros. La adopción aún no está aprobada.</p>':''}
-  <div class="tags">${['Match','Más información'].includes(r.status)?button('chat','Conversación'):''}
+  ${paperworkBlock}
+  <div class="tags">${['Match','Más información'].includes(r.status)?button('chat','Conversación','chat'):''}
   ${!r.incoming?button('withdraw','Retirar solicitud'):['Pendiente','Más información','Match'].includes(r.status)?
-  (r.status==='Match'?'':button('Match','Aceptar')+button('Más información','Pedir información'))+button('Descartada','Descartar'):''}</div>`);
+  (r.status==='Match'?'':button('Match','Aceptar','check',true)+button('Más información','Pedir información'))+button('Descartada','Descartar'):''}</div>`);
 }
 const empty=t=>'<div class="panel">'+t+'</div>';
 function render(){
@@ -208,7 +248,11 @@ function render(){
     (deck.length?card(deck[0],deck.length):empty('<h2>No hay más fichas</h2><p>Revisa tus preferencias o recupera las que has pasado.</p><div class="tags">'+btn('prefs','Preferencias')+(historyStack.length?btn('undo','Volver'):'')+(items.some(a=>a.choice==='passed')?btn('reset','Revisar descartadas'):'')+'</div>'));
     if(deck.length)swipe(deck[0]);
   }else if(tab===1)out.innerHTML=saved.map(a=>row(a,actions(a))).join('')||empty('Pulsa la estrella para guardar una ficha en privado.');
-  else if(tab===2||tab===3)out.innerHTML=btn('reload','Actualizar','refresh')+'<br>'+(requests.filter(r=>tab===2||r.status==='Match').map(requestRow).join('')||empty(tab===2?'Todavía no tienes solicitudes.':'Tus conversaciones aparecerán cuando se acepte una solicitud.'));
+  else if(tab===2||tab===3){
+    const filtered=requests.filter(r=>tab===2||r.status==='Match'||Boolean(r.adopterData));
+    const toolbar='<div class="requests-toolbar">'+btn('reload','Actualizar','refresh')+(account.demo?'':btn('paperwork','Mis datos de papeleo','badge'))+'</div>';
+    out.innerHTML=toolbar+(filtered.map(requestRow).join('')||empty(tab===2?'Todavía no tienes solicitudes.':'Tus conversaciones y datos de papeleo aparecerán cuando se acepte una solicitud.'));
+  }
   else if(tab===4)out.innerHTML=(shelters.map(t=>empty('<h3>'+esc(t)+' · Verificada</h3>'+items.filter(a=>a.title===t).map(a=>row(a,a.mine&&!a.demo?'<div class="tags">'+btn('edit','Editar','edit',false,a.id)+'</div>':'')).join(''))).join('')||empty('Aún no hay protectoras verificadas con fichas publicadas.'))+
     (account.verified?btn('panel','Mi panel'):account.title?empty('Verificación pendiente · '+esc(account.title)):btn('shelter','Registrar mi protectora','add'));
   else renderPanel();
@@ -259,18 +303,86 @@ async function choose(a,value){
   }else await api('/'+a.id+'/choice?choice='+value,'PUT');
   a.choice=value==='clear'?null:value;
 }
-function interest(a){
+async function openPaperworkModal(requestId=''){
+  if(account.demo)return openBox('Datos de papeleo','<p>Usa tu cuenta personal para guardar tus datos de papeleo. Las cuentas de prueba no permiten almacenar datos personales.</p>');
+  const data=requestId
+    ?await api('/requests/'+requestId+'/paperwork')
+    :await api('/adopter-profile');
+  adopterProfile=data;
+  const title=requestId?'Completar datos de papeleo':'Mis datos de papeleo';
+  openBox(title,form('paperwork',paperworkFields(data,{embedded:false}),'Guardar datos de papeleo',requestId,btn('close','Cancelar')));
+  modal.querySelector('input,textarea')?.focus();
+}
+function openPreferences(){
+  questionnaire();
+  if(!account.demo){
+    const extra=document.createElement('div');
+    extra.className='paperwork-prefs-box';
+    extra.innerHTML='<h3>Datos de papeleo para adopciones</h3><p>Guarda tus datos de contacto y domicilio para agilizar el contrato cuando acepten tu solicitud.</p>'+btn('paperwork','Editar mis datos de papeleo','badge');
+    modal.querySelector('form')?.after(extra);
+  }
+}
+async function copyPaperwork(id,triggerBtn){
+  const r=requests.find(x=>x.id===id);
+  if(!r||!r.adopterData)return;
+  const animal=items.find(a=>a.id===r.adoption_id);
+  const text=paperworkText(r,animal);
+  let copied=false;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    try{await navigator.clipboard.writeText(text);copied=true;}catch{}
+  }
+  if(!copied){
+    const ta=document.createElement('textarea');
+    ta.value=text;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{copied=document.execCommand('copy');}catch{}
+    ta.remove();
+  }
+  if(!copied)return openBox('Copiar datos del adoptante','<textarea readonly rows="10">'+esc(text)+'</textarea>');
+  if(triggerBtn){
+    const prev=triggerBtn.innerHTML;
+    triggerBtn.innerHTML=icon('check')+'Datos copiados';
+    setTimeout(()=>{if(triggerBtn.isConnected)triggerBtn.innerHTML=prev;},2200);
+  }
+  notice('Datos copiados');
+}
+function printPaperwork(id){
+  const r=requests.find(x=>x.id===id);
+  if(!r||!r.adopterData)return;
+  const animal=items.find(a=>a.id===r.adoption_id);
+  const html=paperworkPrintHtml(r,animal);
+  const win=window.open('','_blank','width=840,height=920');
+  if(win){
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    return;
+  }
+  const d=r.adopterData;
+  const rows=paperworkMeta.map(m=>`<div class="paperwork-item${m.wide?' is-wide':''}"><dt>${esc(m.label)}</dt><dd>${esc(d[m.key]||'Sin completar')}</dd></div>`).join('');
+  openBox('Ficha imprimible · '+r.name,`<div class="print-fallback-sheet"><p><strong>Animal:</strong> ${esc(r.name)}${animal?' · '+esc([animal.species,animal.age,animal.city].filter(Boolean).join(' · ')):''}</p><dl class="paperwork-grid">${rows}</dl><div class="form-actions">${btn('close','Cerrar')}${btn('print-dialog-now','Imprimir / Guardar PDF','print',true)}</div></div>`);
+}
+async function interest(a){
   if(a.demo)return openBox('Ficha de demostración','<p>Esta ficha es ficticia. Puedes guardarla para probar la sección. Solo puedes solicitar la adopción en fichas reales.</p>'+btn('save','Guardar','star',true,a.id));
   if(account.demo)return notice('Usa tu cuenta personal para contactar.');
-  if(!account.answers)return questionnaire();
+  if(!account.answers)return openPreferences();
   if(match(a).blocked||['Reservado','No disponible','Adoptado'].includes(a.status))return notice('Esta ficha no admite tu solicitud. Revisa los requisitos.');
+  if(!adopterProfile)adopterProfile=await api('/adopter-profile').catch(()=>({}));
   openBox('Conocer a '+a.name,form('apply','<p>Compartirás estas respuestas y tu presentación con quien publica la ficha ('+esc(publisher(a))+'). Un Match inicia la conversación y no garantiza la adopción.</p><details><summary>Revisar mis respuestas</summary>'+summary(forSpecies(prefs,a.species))+'</details>'+
-    field('message','','area','Cuéntale cómo sería su hogar',true)+field('adult',false,'check',fields.adult,true),'Confirmar solicitud',a.id));
+    field('message','','area','Cuéntale cómo sería su hogar',true)+
+    '<fieldset class="paperwork-fieldset"><legend>Datos de papeleo (opcional ahora)</legend>'+paperworkFields(adopterProfile||{},{embedded:true})+'</fieldset>'+
+    field('adult',false,'check',fields.adult,true),'Confirmar solicitud',a.id));
 }
-async function action(act,id){
+async function action(act,id,triggerBtn){
   const a=items.find(x=>x.id===id);
   if(act==='close')return modal.close();
-  if(act==='prefs')return questionnaire();
+  if(act==='prefs')return openPreferences();
+  if(act==='paperwork')return openPaperworkModal();
+  if(act==='request-paperwork')return openPaperworkModal(id);
+  if(act==='copy-paperwork')return copyPaperwork(id,triggerBtn);
+  if(act==='print-paperwork')return printPaperwork(id);
+  if(act==='print-dialog-now')return window.print();
   if(act==='tab'||act==='panel'||act==='requests'){
     modal.close();tab=act==='panel'?5:act==='requests'?2:Number(id);render();return;
   }
@@ -314,7 +426,9 @@ async function action(act,id){
       if(act==='Match')tab=3;
       if(act==='Más información')await chat(id);
     }
-    return load();
+    await load();
+    if(act==='Match')notice('Adopción aceptada. Datos de papeleo desbloqueados.');
+    return;
   }
   render();
 }
@@ -326,7 +440,7 @@ async function run(fn){
 }
 root.addEventListener('click',e=>{
   const b=e.target.closest('[data-action]');
-  if(b)run(()=>action(b.dataset.action,b.dataset.id));
+  if(b)run(()=>action(b.dataset.action,b.dataset.id,b));
 });
 root.addEventListener('change',e=>{
   const id=e.target.dataset.status;
@@ -381,8 +495,44 @@ modal.addEventListener('submit',e=>{
       await uploadMedia(f,data,id);
 
     }else if(act==='shelter')await api('/shelter','POST',data);
-    else if(act==='apply'){await api('/'+id+'/request','POST',values);tab=2}
-    else if(act==='report'){
+    else if(act==='paperwork'){
+      const payload=paperworkPayload(values);
+      const submit=f.querySelector('.primary'),label=submit.textContent;
+      submit.textContent='Guardando…';
+      const controls=[...modal.querySelectorAll('input,button,select,textarea')];
+      controls.forEach(el=>el.disabled=true);
+      const prevent=ev=>ev.preventDefault();
+      modal.addEventListener('cancel',prevent);
+      try{
+        adopterProfile=await api(id?'/requests/'+id+'/paperwork':'/adopter-profile','PUT',payload);
+      }finally{
+        modal.removeEventListener('cancel',prevent);
+        controls.forEach(el=>el.disabled=false);
+        submit.textContent=label;
+      }
+      modal.close();await load();
+      return notice('Datos de papeleo guardados.');
+    }else if(act==='apply'){
+      const pw=paperworkPayload(values);
+      const initialEmail=String(adopterProfile?.email??'').trim();
+      const includePaperwork=hasPaperworkValues(pw)||hasPaperworkValues(adopterProfile)||pw.email!==initialEmail;
+      const payload={adult:Boolean(values.adult),message:values.message};
+      if(includePaperwork)payload.adopterData=pw;
+      const submit=f.querySelector('.primary'),label=submit.textContent;
+      submit.textContent='Guardando…';
+      const controls=[...modal.querySelectorAll('input,button,select,textarea')];
+      controls.forEach(el=>el.disabled=true);
+      const prevent=ev=>ev.preventDefault();
+      modal.addEventListener('cancel',prevent);
+      try{
+        await api('/'+id+'/request','POST',payload);
+      }finally{
+        modal.removeEventListener('cancel',prevent);
+        controls.forEach(el=>el.disabled=false);
+        submit.textContent=label;
+      }
+      tab=2;
+    }else if(act==='report'){
       if(values.reason.length>500)return notice('Usa hasta 500 caracteres.');
       await api('/'+id+'/report','POST',data);modal.close();return notice('Denuncia recibida');
     }else if(act==='chat'){
@@ -391,6 +541,7 @@ modal.addEventListener('submit',e=>{
     modal.close();await load();
     if(act==='gallery')notice('Galería actualizada');
     if(act==='new')notice('Ficha publicada. Gestiona las respuestas en Solicitudes.');
+    if(act==='apply')notice('Solicitud enviada.');
   });
 });
 function swipe(a){
@@ -452,7 +603,7 @@ function reset(){
   session=new AbortController();
   pending=null;
   loadedAt=tab=0;
-  account={};prefs={};items=[];requests=[];historyStack=[];
+  account={};prefs={};adopterProfile=null;items=[];requests=[];historyStack=[];
   releaseFiles();
   modal.replaceChildren();
   $('main nav').replaceChildren();

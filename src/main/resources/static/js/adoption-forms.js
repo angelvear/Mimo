@@ -140,5 +140,128 @@ function listingPayload(values){
   if(values.status)payload.status=values.status;
   return payload;
 }
-return {fields, options, field, form, care, forSpecies, bindCareFields, questionnaire, match, summary, details, listingFields, listingPayload};
+const paperworkMeta=[
+  {key:'fullName',label:'Nombre completo',type:'text',max:150,auto:'name',placeholder:'Ej. Ana Ruiz García'},
+  {key:'documentId',label:'DNI / NIE',type:'text',max:32,auto:'off',placeholder:'Ej. 12345678Z'},
+  {key:'phone',label:'Teléfono',type:'tel',max:25,auto:'tel',placeholder:'Ej. +34 612 345 678'},
+  {key:'email',label:'Correo electrónico',type:'email',max:255,auto:'email',placeholder:'nombre@correo.com'},
+  {key:'address',label:'Dirección',type:'text',max:250,auto:'street-address',placeholder:'Calle, número, piso…',wide:true},
+  {key:'city',label:'Municipio',type:'text',max:100,auto:'address-level2',placeholder:'Ej. Madrid'},
+  {key:'postalCode',label:'Código postal',type:'text',max:12,auto:'postal-code',placeholder:'Ej. 28001'},
+  {key:'notes',label:'Observaciones para el papeleo (opcional)',type:'area',max:1000,auto:'off',placeholder:'Horario preferido, notas para el contrato o la entrega…',wide:true}
+];
+const paperworkKeys=paperworkMeta.map(m=>m.key);
+const paperworkRequiredKeys=['fullName','documentId','phone','email','address','city','postalCode'];
+
+function paperworkFields(data={}, opts={}){
+  const embedded=Boolean(opts.embedded);
+  const privacyText=opts.privacyNote||(embedded
+    ?'Tus datos de papeleo solo se compartirán con la protectora o casa de acogida si acepta tu adopción. Al aceptar se crea un Match y estos datos se desbloquean de inmediato, aunque la adopción aún no sea definitiva.'
+    :'Tus datos de papeleo solo se compartirán con la protectora o casa de acogida si acepta tu adopción (Match). Si actualizas tu perfil, también se actualizarán al instante en tus matches y adopciones ya autorizadas.');
+  const renderOne=m=>{
+    const val=data?.[m.key]??'';
+    const name='pw_'+m.key;
+    const ctrl=m.type==='area'
+      ?`<textarea name="${name}" maxlength="${m.max}" placeholder="${esc(m.placeholder)}">${esc(val)}</textarea>`
+      :`<input name="${name}" type="${m.type}" value="${esc(val)}" maxlength="${m.max}" autocomplete="${m.auto}" placeholder="${esc(m.placeholder)}">`;
+    return `<label${m.wide?' class="pw-wide"':''}>${esc(m.label)}${ctrl}</label>`;
+  };
+  return `<div class="paperwork-privacy"><span class="material-symbols-rounded" aria-hidden="true">lock</span><p>${esc(privacyText)}</p></div>`+
+    `<div class="paperwork-form-grid">${paperworkMeta.map(renderOne).join('')}</div>`;
+}
+
+function paperworkPayload(values){
+  const out={};
+  for(const key of paperworkKeys){
+    out[key]=String(values['pw_'+key]??'').trim();
+  }
+  return out;
+}
+
+function hasPaperworkValues(data){
+  if(!data)return false;
+  return paperworkKeys.some(k=>k!=='email'&&String(data[k]??'').trim().length>0);
+}
+
+function missingPaperworkFields(data){
+  if(!data)return paperworkMeta.filter(m=>paperworkRequiredKeys.includes(m.key)).map(m=>m.label);
+  return paperworkMeta.filter(m=>paperworkRequiredKeys.includes(m.key)&&!String(data[m.key]??'').trim()).map(m=>m.label);
+}
+
+function paperworkText(req, animal){
+  const d=req.adopterData||{};
+  const animalInfo=[animal?.species,animal?.d?.breed,animal?.age,animal?.d?.sex,animal?.city].filter(Boolean).join(' · ');
+  const lines=[
+    'FICHA DE PAPELEO DE ADOPCIÓN · MIMO',
+    '========================================',
+    'Animal: '+(req.name||animal?.name||'—')+(animalInfo?' ('+animalInfo+')':''),
+    'Estado de la solicitud: '+(req.status||'—'),
+    '',
+    'DATOS DEL ADOPTANTE',
+    '----------------------------------------'
+  ];
+  for(const m of paperworkMeta){
+    const val=String(d[m.key]??'').trim();
+    if(m.key==='notes'&&!val)continue;
+    lines.push(m.label+': '+(val||'No indicado'));
+  }
+  return lines.join('\n');
+}
+
+function paperworkPrintHtml(req, animal){
+  const d=req.adopterData||{};
+  const today=new Intl.DateTimeFormat('es-ES',{dateStyle:'long'}).format(new Date());
+  const animalMeta=[animal?.species,animal?.d?.breed,animal?.age,animal?.d?.sex,animal?.city].filter(Boolean).join(' · ');
+  const rows=paperworkMeta.map(m=>{
+    const val=String(d[m.key]??'').trim();
+    return `<div class="pf-row${m.wide?' pf-wide':''}"><dt>${esc(m.label)}</dt><dd>${val?esc(val):'<em>Sin completar</em>'}</dd></div>`;
+  }).join('');
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ficha de adopción · ${esc(req.name||'Mimo')}</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:Roboto,system-ui,-apple-system,sans-serif;color:#2c1d17;background:#fffaf5;margin:0;padding:24px;line-height:1.5}
+  .pf-sheet{max-width:760px;margin:0 auto;background:#fff;border:1px solid #dfcfc2;border-radius:20px;padding:32px}
+  .pf-bar{max-width:760px;margin:0 auto 16px;display:flex;justify-content:flex-end;gap:10px}
+  .pf-bar button{font:500 14px Roboto,sans-serif;padding:10px 18px;border-radius:24px;border:1px solid #dfcfc2;background:#fffcf9;color:#7e2e20;cursor:pointer}
+  .pf-bar button.primary{background:#7e2e20;color:#fff;border-color:transparent}
+  h1,h2{font-family:Outfit,system-ui,sans-serif;color:#7e2e20;margin:0 0 8px}
+  h1{font-size:24px}h2{font-size:17px;margin-top:24px;padding-bottom:6px;border-bottom:1px solid #eadad0}
+  .pf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding-bottom:16px;border-bottom:2px solid #7e2e20}
+  .pf-date{font-size:13px;color:#654f44}
+  .pf-animal{background:#fffaf5;border:1px solid #eadad0;border-radius:14px;padding:14px 16px;margin-top:14px}
+  .pf-animal strong{font-size:18px;display:block}
+  dl{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;margin:14px 0 0}
+  .pf-row{padding:8px 0;border-bottom:1px solid #f2e6dd}
+  .pf-wide{grid-column:1/-1}
+  dt{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#654f44;font-weight:600}
+  dd{margin:4px 0 0;font-size:15px;overflow-wrap:anywhere}
+  dd em{color:#8c7468;font-style:italic}
+  .pf-signs{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:40px;padding-top:16px}
+  .pf-sign{border-top:1px solid #977d70;padding-top:8px;font-size:13px;color:#654f44}
+  @media print{body{background:#fff;padding:0}.pf-bar{display:none}.pf-sheet{border:none;border-radius:0;padding:0;max-width:none}}
+  @media(max-width:560px){dl,.pf-signs{grid-template-columns:1fr}}
+</style></head><body>
+<div class="pf-bar"><button type="button" class="primary" onclick="window.print()">Imprimir / Guardar PDF</button><button type="button" onclick="window.close()">Cerrar</button></div>
+<article class="pf-sheet">
+  <header class="pf-head">
+    <div><h1>Ficha de datos para papeleo de adopción</h1><div class="pf-date">Generada desde Mimo · ${esc(today)}</div></div>
+    <div class="pf-date">Estado: <strong>${esc(req.status||'Match')}</strong></div>
+  </header>
+  <h2>Datos del animal</h2>
+  <div class="pf-animal">
+    <strong>${esc(req.name||animal?.name||'—')}</strong>
+    ${animalMeta?'<div>'+esc(animalMeta)+'</div>':''}
+    ${animal?.title?'<div>Protectora: '+esc(animal.title)+'</div>':''}
+  </div>
+  <h2>Datos del adoptante</h2>
+  <dl>${rows}</dl>
+  <div class="pf-signs">
+    <div class="pf-sign">Firma de la protectora / casa de acogida</div>
+    <div class="pf-sign">Firma de la persona adoptante</div>
+  </div>
+</article></body></html>`;
+}
+
+return {fields, options, field, form, care, forSpecies, bindCareFields, questionnaire, match, summary, details, listingFields, listingPayload, paperworkMeta, paperworkKeys, paperworkFields, paperworkPayload, hasPaperworkValues, missingPaperworkFields, paperworkText, paperworkPrintHtml};
 }

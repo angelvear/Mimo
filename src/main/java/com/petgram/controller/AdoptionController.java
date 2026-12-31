@@ -209,7 +209,7 @@ public class AdoptionController {
             id,
             user.userId()));
         if ("Adoptado".equals(nextStatus)) {
-            db.update("UPDATE adoption_requests SET status='Adoptado' WHERE adoption_id=?", id);
+            closeRequests(id);
         }
         var updated = list(user, id);
         if (updated.isEmpty()) {
@@ -256,7 +256,49 @@ public class AdoptionController {
             """, user.userId(), choice, id, user.userId()));
     }
 
-    public record Application(@AssertTrue boolean adult, @NotBlank @Size(max=600) String message) {}
+    private static final String PAPERWORK = """
+            (COALESCE(w.data, '{}'::jsonb) || jsonb_build_object(
+                'email', COALESCE(NULLIF(w.data->>'email',''),u.email)))::text
+            """;
+
+    private AdopterData decode(String json) {
+        try {
+            return mapper.readValue(json, AdopterData.class);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("Formato de datos de adopción incorrecto.");
+        }
+    }
+
+    @GetMapping("/adopter-profile")
+    public AdopterData paperwork(@AuthenticationPrincipal AuthenticatedUser user) {
+        requirePersonalAccount(user);
+        return decode(db.queryForObject("SELECT " + PAPERWORK + """
+            FROM users u LEFT JOIN adopter_paperwork w ON w.user_id=u.id WHERE u.id=?
+            """, String.class, user.userId()));
+    }
+
+    private void savePaperwork(UUID userId, AdopterData data) {
+        if (data.empty()) {
+            db.update("DELETE FROM adopter_paperwork WHERE user_id=?", userId);
+            return;
+        }
+        db.update("""
+            INSERT INTO adopter_paperwork(user_id,data) VALUES (?,?::jsonb)
+            ON CONFLICT(user_id) DO UPDATE SET data=excluded.data
+            """, userId, mapper.valueToTree(data).toString());
+    }
+
+    @Transactional
+    @PutMapping("/adopter-profile")
+    public AdopterData updatePaperwork(@AuthenticationPrincipal AuthenticatedUser user,
+                                       @Valid @RequestBody AdopterData data) {
+        requirePersonalAccount(user);
+        savePaperwork(user.userId(), data);
+        return paperwork(user);
+    }
+
+    public record Application(@AssertTrue boolean adult, @NotBlank @Size(max=600) String message,
+                              @Valid AdopterData adopterData) {}
 
     @Transactional
     @PostMapping("/{id}/request")
@@ -286,27 +328,71 @@ public class AdoptionController {
             AND (a.details->>'experience' IS DISTINCT FROM 'true' OR p.answers->>'experience'='true')
             ON CONFLICT DO NOTHING
             """,application.message(),user.userId(),id));
+        if (application.adopterData()!=null) savePaperwork(user.userId(),application.adopterData());
     }
 
     @GetMapping("/requests")
     public List<Map<String,Object>> requests(@AuthenticationPrincipal AuthenticatedUser user) {
-        return db.queryForList("""
-            SELECT a.name,a.photo,r.id,r.status,r.message,r.profile::text AS profile,
-                r.adoption_id, a.owner_id=? AS incoming
-            FROM adoption_requests r JOIN adoptions a ON a.id=r.adoption_id
-            WHERE r.user_id=? OR (a.owner_id=? AND EXISTS (SELECT 1 FROM active_adoptions x WHERE x.id=a.id))
-            """,user.userId(),user.userId(),user.userId());
+        return requestRows(user.userId(), null);
     }
 
+    private List<Map<String,Object>> requestRows(UUID viewer, UUID requestId) {
+        var rows = db.queryForList("""
+            SELECT a.name,a.photo,r.id,r.status,r.message,r.profile::text AS profile,
+                r.adoption_id, a.owner_id=? AS incoming,
+                w.user_id IS NOT NULL AS "hasAdopterPaperworkData",
+                CASE WHEN r.status='Match' OR (r.status='Adoptado' AND r.matched_at_close)
+                     THEN %s END AS "adopterData"
+            FROM adoption_requests r JOIN adoptions a ON a.id=r.adoption_id
+            JOIN users u ON u.id=r.user_id
+            LEFT JOIN adopter_paperwork w ON w.user_id=r.user_id
+            WHERE (r.user_id=? OR (a.owner_id=? AND EXISTS (SELECT 1 FROM active_adoptions x WHERE x.id=a.id)))
+              AND (?::uuid IS NULL OR r.id=?)
+            """.formatted(PAPERWORK), viewer, viewer, viewer, requestId, requestId);
+        for (var row : rows) {
+            row.computeIfPresent("adopterData", (key, json) -> decode((String)json));
+        }
+        return rows;
+    }
+
+    private Map<String,Object> requestRow(UUID viewer, UUID id) {
+        return requestRows(viewer,id).stream().findFirst().orElseThrow(AdoptionController::forbidden);
+    }
+
+    private static ResponseStatusException forbidden() {
+        return new ResponseStatusException(HttpStatus.FORBIDDEN,"Sin acceso a esta solicitud.");
+    }
+
+    @GetMapping("/requests/{id}/paperwork")
+    public AdopterData requestPaperwork(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+        var data = (AdopterData)requestRow(user.userId(),id).get("adopterData");
+        if (data == null) throw forbidden();
+        return data;
+    }
+
+    @Transactional
+    @PutMapping("/requests/{id}/paperwork")
+    public AdopterData updateRequestPaperwork(@AuthenticationPrincipal AuthenticatedUser user,
+                                              @PathVariable UUID id, @Valid @RequestBody AdopterData data) {
+        var row = requestRow(user.userId(),id);
+        if (!Boolean.FALSE.equals(row.get("incoming")) || row.get("adopterData")==null) throw forbidden();
+        return updatePaperwork(user,data);
+    }
+
+    @Transactional
     @PutMapping("/requests/{id}")
-    public void decide(@AuthenticationPrincipal AuthenticatedUser u,@PathVariable UUID id,@RequestParam String status) {
+    public Map<String,Object> decide(@AuthenticationPrincipal AuthenticatedUser u,@PathVariable UUID id,@RequestParam String status) {
         if (!List.of("Match","Descartada","Más información").contains(status))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Estado no válido.");
-        check(db.update("""
+        int changed = db.update("""
             UPDATE adoption_requests r SET status=? FROM active_adoptions a
             WHERE a.id=r.adoption_id AND r.id=? AND a.owner_id=?
             AND r.status IN ('Pendiente','Más información','Match') AND a.status<>'Adoptado'
-            """,status,id,u.userId()));
+            """,status,id,u.userId());
+        var row = requestRow(u.userId(),id);
+        if (!Boolean.TRUE.equals(row.get("incoming"))) throw forbidden();
+        check(changed);
+        return row;
     }
 
     @DeleteMapping("/requests/{id}")
@@ -335,13 +421,21 @@ public class AdoptionController {
         db.update("INSERT INTO adoption_messages(request_id,sender,body) VALUES(?,?,?)",id,u.userId(),body.strip());
     }
 
+    private void closeRequests(UUID id) {
+        db.update("""
+            UPDATE adoption_requests SET status='Adoptado',
+                matched_at_close=(status='Match' OR matched_at_close)
+            WHERE adoption_id=?
+            """,id);
+    }
+
     @PutMapping("/{id}/status")
     @Transactional
     public void status(@AuthenticationPrincipal AuthenticatedUser u,@PathVariable UUID id,@RequestParam String status) {
         if (!STATUSES.contains(status))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Estado no válido.");
         check(db.update("UPDATE adoptions SET status=? WHERE id=? AND owner_id=? AND id IN (SELECT id FROM active_adoptions)",status,id,u.userId()));
-        if (status.equals("Adoptado")) db.update("UPDATE adoption_requests SET status='Adoptado' WHERE adoption_id=?",id);
+        if (status.equals("Adoptado")) closeRequests(id);
     }
 
     @PostMapping("/{id}/report")
