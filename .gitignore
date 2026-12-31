@@ -9,7 +9,7 @@ private-chat/
 
 .unslop-anything/
 .env.*
-!.env.example
+!.env*.example
 *.pem
 *.key
 *.log

@@ -19,7 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-@org.springframework.context.annotation.Profile("!render & !supabase")
+@org.springframework.context.annotation.Profile("!render & !supabase & !prod")
 @Component
 public class DemoDataSeeder implements CommandLineRunner {
 
