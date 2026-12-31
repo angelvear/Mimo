@@ -20,9 +20,11 @@ function createPhotoFolders(state, api, escape, render) {
   }
 
   function feedback(message) {
+    bar.querySelector('[role=status]')?.remove();
     const status = document.createElement('p');
     status.setAttribute('role','status');
-    bar.append(status);
+    const row = bar.querySelector('.folder-row');
+    if (row) row.after(status); else bar.append(status);
     status.textContent = message;
   }
 
@@ -79,7 +81,7 @@ function createPhotoFolders(state, api, escape, render) {
           } else {
             filter = folder ? saved.id : 'all';
             refresh();
-            feedback(folder ? 'Nombre actualizado.' : 'Carpeta creada.' + (state.posts.length ? ' Usa «Seleccionar» para añadir fotos.' : ''));
+            feedback(folder ? 'Nombre actualizado.' : 'Carpeta creada.' + (state.posts.length ? ' Usa «Mover fotos» para añadir fotos.' : ''));
           }
         };
       });
@@ -87,7 +89,7 @@ function createPhotoFolders(state, api, escape, render) {
 
   function remove() {
     const folder = active();
-    promptFolder('¿Eliminar «' + folder.name + '»?', 'Las fotos seguirán publicadas y aparecerán en «Sin carpeta».',
+    promptFolder('¿Eliminar «' + folder.name + '»?', 'Las fotos seguirán publicadas y quedarán sueltas en el perfil.',
       'Eliminar carpeta', async () => {
         await api(endpoint + '/' + folder.id, {method:'DELETE'});
         return () => {
@@ -102,14 +104,15 @@ function createPhotoFolders(state, api, escape, render) {
 
   function move() {
     const posts = [...selected];
+    const moved = new Set(posts);
     const destinations = list.filter(f => f.id !== filter);
     promptFolder(posts.length === 1 ? 'Mover una foto' : 'Mover ' + posts.length + ' fotos',
-      `<label>Destino<select name="folder" class="m3-field">${options(destinations)}${filter === '' ? '' : '<option value="">Sin carpeta</option>'}</select></label>`,
+      `<label>Destino<select name="folder" class="m3-field">${options(destinations)}<option value="">Sin carpeta</option></select></label>`,
       'Mover', async data => {
         const folderId = data.get('folder') || null;
         await api(endpoint + '/move', {method:'PUT',body:JSON.stringify({folderId,posts})});
         return () => {
-          state.posts.forEach(p => { if (selected.has(p.id)) p.folderId = folderId; });
+          state.posts.forEach(p => { if (moved.has(p.id)) p.folderId = folderId; });
           filter = folderId || 'all';
           refresh();
           feedback('Fotos organizadas.');
@@ -152,34 +155,31 @@ function createPhotoFolders(state, api, escape, render) {
       paintAlbums(counts, covers);
       return;
     }
-    const rows = [{id:'',name:'Sin carpeta'}, ...list].map(f => ({id:f.id,name:f.name+' ('+(counts.get(f.id)||0)+')'}));
+    const canMove = list.length && (filter === 'all' ? state.posts.length : visible().length);
     bar.innerHTML = selecting
       ? `<div class="folder-row"><button type="button" class="m3-btn-text" id="folder-cancel">Cancelar</button>
           <button type="button" class="m3-btn-filled" id="folder-move" disabled>Mover (0)</button></div>
-          <p>Selecciona las fotos que quieras mover.</p>`
+          <p>${active() ? 'Selecciona las fotos de «' + escape(active().name) + '» que quieras mover.' : 'Selecciona las fotos que quieras mover.'}</p>`
       : `<div class="folder-row">
-          <span class="material-symbols-rounded" aria-hidden="true">folder</span>
-          <select id="folder-filter" class="m3-field" aria-label="Filtrar por carpeta">
-            <option value="all">Perfil (${state.posts.length})</option>${options(rows)}
-          </select>
-          <button type="button" class="m3-btn-tonal" id="folder-new">Nueva carpeta</button>
-        </div>
-        <div class="folder-row">
-          ${active() ? '<button type="button" class="m3-btn-text" id="folder-rename">Renombrar</button><button type="button" class="m3-btn-text" id="folder-delete">Eliminar</button>' : '<p>Las carpetas con fotos son públicas.</p>'}
-          ${list.length && (filter === 'all' ? state.posts.length : visible().length) ? '<button type="button" class="m3-btn-outlined" id="folder-select">Seleccionar</button>' : ''}
+          ${active()
+            ? '<button type="button" class="m3-btn-text" id="folder-rename">Renombrar</button><button type="button" class="m3-btn-text" id="folder-delete">Eliminar</button>'
+            : '<button type="button" class="m3-btn-tonal" id="folder-new">Nueva carpeta</button>'}
+          <button type="button" class="m3-btn-outlined" id="folder-select" ${canMove ? '' : 'disabled'}>Mover fotos</button>
         </div>`;
     if (selecting) {
-      $('folder-cancel').onclick = cancelSelection;
+      $('folder-cancel').onclick = () => {
+        cancelSelection();
+        $('folder-select')?.focus({preventScroll:true});
+      };
       $('folder-move').onclick = move;
     } else {
-      $('folder-filter').value = filter;
-      $('folder-filter').onchange = e => { filter = e.target.value; refresh(); $('folder-filter').focus({preventScroll:true}); };
-      $('folder-new').onclick = () => edit(null);
+      if ($('folder-new')) $('folder-new').onclick = () => edit(null);
       if (active()) {
         $('folder-rename').onclick = () => edit(active());
         $('folder-delete').onclick = remove;
       }
-      if ($('folder-select')) $('folder-select').onclick = () => {
+      $('folder-select').onclick = () => {
+        if (!canMove) return;
         selecting = true;
         paint();
         render();
@@ -201,18 +201,19 @@ function createPhotoFolders(state, api, escape, render) {
         const previous = filter;
         filter = 'all';
         refresh();
-        (bar.querySelector('[data-folder="' + previous + '"]') || $('folder-filter'))?.focus({preventScroll:true});
+        (bar.querySelector('[data-folder="' + previous + '"]') || $('folder-new'))?.focus({preventScroll:true});
       };
       return;
     }
-    if (!covers.size) return;
-    const cards = list.filter(f => covers.has(f.id)).map(f => {
-      const count = counts.get(f.id);
+    const albums = manager ? list : list.filter(f => covers.has(f.id));
+    if (!albums.length) return;
+    const cards = albums.map(f => {
+      const count = counts.get(f.id) || 0;
       return `<button type="button" class="folder-card" data-folder="${f.id}">
-        <img loading="lazy" src="${escape(covers.get(f.id).imageUrl)}" alt="">
+        ${count ? `<img loading="lazy" src="${escape(covers.get(f.id).imageUrl)}" alt="">` : ''}
         <span aria-hidden="true" class="material-symbols-rounded">folder</span>
         <strong>${escape(f.name)}</strong>
-        <small>${count} ${count === 1 ? 'foto' : 'fotos'}</small>
+        <small>${count ? count + (count === 1 ? ' foto' : ' fotos') : 'Vacía'}</small>
       </button>`;
     });
     bar.insertAdjacentHTML('beforeend', `<div class="profile-album folder-grid">${cards.join('')}</div>
@@ -257,7 +258,7 @@ function createPhotoFolders(state, api, escape, render) {
     profileId = detail.pet.id;
     list = detail.folders || [];
     if (!manager && !list.length) return;
-    if (filter && !active()) filter = 'all';
+    if (!active()) filter = 'all';
     bar = document.createElement('div');
     bar.className = 'folder-tools';
     section.append(bar);

@@ -8,7 +8,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 const icon = i => '<span aria-hidden="true" class="material-symbols-rounded">'+i+'</span>';
 const btn = (act,label,i='',primary=false,id='') => `<button type="button" class="${primary?'primary':''}" ${act==="share"?'aria-label="Compartir"':""} data-action="${act}" data-id="${id}">${i?icon(i):''}${label}</button>`;
 const tabs=['Descubrir','Favoritos','Solicitudes','Matches','Protectoras'];
-let tab=0, items=[], requests=[], account={}, prefs={}, historyStack=[], busy=false, timer;
+let tab=0, items=[], requests=[], account={}, prefs={}, historyStack=[], busy=false, timer, editReturnId=null;
 function notice(msg){
   const n=modal.open?$('dialog [role=alert]'):$('#notice');
   n.hidden=false;n.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>{n.textContent='';n.hidden=true},4500);
@@ -44,7 +44,7 @@ async function load(){
   render();
   loadedAt=Date.now();
 }
-const {fields, options, field, form, care, forSpecies, bindCareFields, questionnaire, match, summary, details, listingFields} = adoptionForms(esc,modal,openBox,()=>prefs,()=>account);
+const {fields, options, field, form, care, forSpecies, bindCareFields, questionnaire, match, summary, details, listingFields, listingPayload} = adoptionForms(esc,modal,openBox,()=>prefs,()=>account);
 function publisher(a){
   if(a.demo)return 'Ficha de demostración';
   if(a.title)return a.title+' · Protectora verificada';
@@ -61,7 +61,7 @@ function releaseFiles(){
   for(const entry of selection)if(entry.file)URL.revokeObjectURL(entry.url);
   selection=[];
 }
-modal.addEventListener('close',()=>{if(!modal.open)releaseFiles()});
+modal.addEventListener('close',()=>{if(!modal.open){releaseFiles();editReturnId=null}});
 function mediaPicker(){
   return `<fieldset class="media-picker"><legend>Fotos y vídeos</legend>
   <small>Elige hasta 10 archivos. La primera foto será la portada. Las imágenes y los vídeos serán públicos.</small>
@@ -164,8 +164,9 @@ root.addEventListener('keydown',e=>{
 });
 modal.addEventListener('close',()=>modal.querySelectorAll('video').forEach(v=>v.pause()));
 function showDetail(a){
+  const ownerActions=a.mine&&!a.demo?'<div class="tags owner-actions">'+btn('edit','Editar','edit',true,a.id)+btn('gallery','Editar galería','photo_library',false,a.id)+'</div>':'';
   openBox(a.name+' · '+a.age,`${gallery(a)}<p>${esc([a.species,a.d.breed,a.d.sex,a.city,a.status].filter(Boolean).join(' · '))}</p>
-  <b>${esc(publisher(a))}</b>${details(a)}${actions(a)}<div class="row">${btn('share','Compartir','share',false,a.id)}${a.demo||a.mine?'':btn('report','Denunciar','flag',false,a.id)}</div>`);
+  <b>${esc(publisher(a))}</b>${details(a)}${actions(a)}${ownerActions}<div class="row">${btn('share','Compartir','share',false,a.id)}${a.demo||a.mine?'':btn('report','Denunciar','flag',false,a.id)}</div>`);
 }
 function card(a,count){
   const d=a.d,m=match(a);
@@ -208,7 +209,7 @@ function render(){
     if(deck.length)swipe(deck[0]);
   }else if(tab===1)out.innerHTML=saved.map(a=>row(a,actions(a))).join('')||empty('Pulsa la estrella para guardar una ficha en privado.');
   else if(tab===2||tab===3)out.innerHTML=btn('reload','Actualizar','refresh')+'<br>'+(requests.filter(r=>tab===2||r.status==='Match').map(requestRow).join('')||empty(tab===2?'Todavía no tienes solicitudes.':'Tus conversaciones aparecerán cuando se acepte una solicitud.'));
-  else if(tab===4)out.innerHTML=(shelters.map(t=>empty('<h3>'+esc(t)+' · Verificada</h3>'+items.filter(a=>a.title===t).map(a=>row(a)).join(''))).join('')||empty('Aún no hay protectoras verificadas con fichas publicadas.'))+
+  else if(tab===4)out.innerHTML=(shelters.map(t=>empty('<h3>'+esc(t)+' · Verificada</h3>'+items.filter(a=>a.title===t).map(a=>row(a,a.mine&&!a.demo?'<div class="tags">'+btn('edit','Editar','edit',false,a.id)+'</div>':'')).join(''))).join('')||empty('Aún no hay protectoras verificadas con fichas publicadas.'))+
     (account.verified?btn('panel','Mi panel'):account.title?empty('Verificación pendiente · '+esc(account.title)):btn('shelter','Registrar mi protectora','add'));
   else renderPanel();
 }
@@ -222,11 +223,19 @@ function renderPanel(){
   const filter=()=>{
     const query=search.value.trim().toLocaleLowerCase('es');
     list.innerHTML=
-    items.filter(a=>a.mine&&(!status.value||a.status===status.value)&&a.name.toLocaleLowerCase('es').includes(query)).map(a=>row(a,'<small>'+esc(publisher(a))+'</small><label>Estado<select data-status="'+a.id+'">'+statuses.map(s=>'<option '+(s===a.status?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+'<div class="tags">'+btn('gallery','Editar galería','photo_library',false,a.id)+btn('remove','Retirar ficha','',false,a.id)+'</div>')).join('')||empty('No hay fichas que coincidan.');
+    items.filter(a=>a.mine&&(!status.value||a.status===status.value)&&a.name.toLocaleLowerCase('es').includes(query)).map(a=>row(a,'<small>'+esc([publisher(a),a.species,a.age,a.d.breed].filter(Boolean).join(' · '))+'</small><label>Estado<select data-status="'+a.id+'">'+statuses.map(s=>'<option '+(s===a.status?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+'<div class="tags">'+(a.mine&&!a.demo?btn('edit','Editar','edit',false,a.id):'')+btn('gallery','Editar galería','photo_library',false,a.id)+btn('remove','Retirar ficha','',false,a.id)+'</div>')).join('')||empty('No hay fichas que coincidan.');
   };
   search.oninput=filter;
   status.onchange=filter;
   filter();
+}
+function openEdit(a){
+  if(!a||!a.mine||a.demo)return;
+  editReturnId=modal.open?a.id:null;
+  const initial={...a.d,name:a.name,species:a.species,age:a.age,city:a.city,story:a.story,status:a.status};
+  openBox('Editar ficha de '+a.name,form('edit',listingFields(initial,true),'Guardar cambios',a.id,btn('close','Cancelar')));
+  bindCareFields(a.d);
+  modal.querySelector('input,select,textarea')?.focus();
 }
 function publish(){
   if(account.demo)return openBox('Dar en adopción','<p>Entra con tu cuenta personal para publicar como particular o casa de acogida. Las cuentas de prueba son compartidas.</p>');
@@ -267,6 +276,7 @@ async function action(act,id){
   }
   if(act==='reload')return load();
   if(act==='new')return publish();
+  if(act==='edit')return openEdit(a);
   if(act==='gallery'){
     openBox('Galería de '+a.name,form('gallery',mediaPicker(),'Guardar galería',id));
     return bindPicker(a);
@@ -340,6 +350,33 @@ modal.addEventListener('submit',e=>{
       for(const [k,v] of Object.entries(values))if(!['name','age','city','story','photo','species','publisher'].includes(k)){d[k]=v;data.delete(k)}
       data.append('details',new Blob([JSON.stringify(d)],{type:'application/json'}));
       await uploadMedia(f,data);tab=5;
+    }else if(act==='edit'){
+      const current=items.find(x=>x.id===id);
+      if(!current||!current.mine||current.demo)return;
+      if(values.status==='Adoptado'&&current.status!=='Adoptado'&&!confirm('¿Marcar como adoptado y cerrar las solicitudes?'))return;
+      const payload=listingPayload(values);
+      const submit=f.querySelector('.primary'),label=submit.textContent;
+      submit.textContent='Guardando…';
+      const controls=[...modal.querySelectorAll('input,button,select,textarea')];
+      controls.forEach(el=>el.disabled=true);
+      const prevent=ev=>ev.preventDefault();
+      modal.addEventListener('cancel',prevent);
+      try{
+        await api('/'+id,'PUT',payload);
+      }finally{
+        modal.removeEventListener('cancel',prevent);
+        controls.forEach(el=>el.disabled=false);
+        submit.textContent=label;
+      }
+      const reopenId=editReturnId;
+      if(!reopenId)modal.close();
+      await load();
+      if(reopenId){
+        const updated=items.find(x=>x.id===reopenId);
+        if(updated)showDetail(updated);
+        else modal.close();
+      }
+      return notice('Ficha actualizada.');
     }else if(act==='gallery'){
       await uploadMedia(f,data,id);
 

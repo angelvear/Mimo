@@ -1,20 +1,27 @@
 function adoptionForms(esc, modal, openBox, getPrefs, getAccount) {
 const fields={
- housing:'Vivienda',garden:'Jardín o terraza',allowed:'Se permiten animales en casa',space:'Espacio adecuado',alone:'Horas fuera al día',walk:'Minutos diarios de paseo',energy:'Actividad',sport:'Practico deporte',travel:'Viajo con frecuencia',experience:'Experiencia previa',dogs:'Convivo con perros',cats:'Convivo con gatos',kids:'Convivo con niños',other:'Otros animales',allergy:'Hay alergias en casa',species:'Especie',size:'Tamaño',sex:'Sexo',special:'Acepto necesidades especiales',city:'Municipio',age:'Edad',breed:'Raza',name:'Nombre',story:'Historia y cuidados',health:'Salud y vacunas',photo:'Fotografía',message:'Presentación',adult:'Confirmo que tengo 18 años o más',body:'Mensaje',reason:'Motivo de la denuncia'
+ housing:'Vivienda',garden:'Jardín o terraza',allowed:'Se permiten animales en casa',space:'Espacio adecuado',alone:'Horas fuera al día',walk:'Minutos diarios de paseo',energy:'Actividad',sport:'Practico deporte',travel:'Viajo con frecuencia',experience:'Experiencia previa',dogs:'Convivo con perros',cats:'Convivo con gatos',kids:'Convivo con niños',other:'Otros animales',allergy:'Hay alergias en casa',species:'Especie',size:'Tamaño',sex:'Sexo',special:'Acepto necesidades especiales',city:'Municipio',age:'Edad',breed:'Raza',name:'Nombre',story:'Historia y cuidados',health:'Salud y vacunas',photo:'Fotografía',message:'Presentación',adult:'Confirmo que tengo 18 años o más',body:'Mensaje',reason:'Motivo de la denuncia',status:'Estado de adopción'
 };
-const options={housing:'Piso|Casa',species:'Perro|Gato|Conejo|Ave|Otro',size:'Pequeño|Mediano|Grande',sex:'Macho|Hembra',energy:'Baja|Media|Alta'};
+const options={housing:'Piso|Casa',species:'Perro|Gato|Conejo|Ave|Otro',size:'Pequeño|Mediano|Grande',sex:'Macho|Hembra',energy:'Baja|Media|Alta',status:'Disponible|En proceso|Reservado|En acogida|Urgente|No disponible|Adoptado'};
 function field(k,v='',type='',label=fields[k],required=false){
   const attrs=' name="'+k+'" '+(required?'required':'');
   if(type==='check')return '<label><input type="checkbox" '+attrs+(v?' checked':'')+'> '+esc(label)+'</label>';
   let input;
   if(type==='select'||type==='compat'){
-    const opts=type==='compat'?'Sin evaluar|Sí|No':options[k];
-    input='<select'+attrs+'>'+(required||type==='compat'?'':'<option value="">Sin preferencia</option>')+opts.split('|').map(o=>'<option '+(o===v?'selected':'')+'>'+o+'</option>').join('')+'</select>';
-  }else if(type==='area')input='<textarea maxlength="600"'+attrs+'>'+esc(v)+'</textarea>';
-  else input='<input '+attrs+' type="'+(type||'text')+'" value="'+esc(v)+'" maxlength="'+(k==='name'?60:40)+'" '+(type==='number'?'min="0" max="'+(k==='alone'?24:1440)+'"':'')+(type==='file'?' accept="image/jpeg,image/png,image/webp"':'')+'>';
+    const list=(type==='compat'?'Sin evaluar|Sí|No':options[k]).split('|');
+    const current=type==='compat'?(v||'Sin evaluar'):v;
+    if(current&&!list.includes(current))list.unshift(current);
+    input='<select'+attrs+'>'+(required||type==='compat'?'':'<option value="">Sin preferencia</option>')+list.map(o=>'<option '+(o===current?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';
+  }else if(type==='area'){
+    const max=k==='story'?800:k==='reason'?500:600;
+    input='<textarea maxlength="'+max+'"'+attrs+'>'+esc(v)+'</textarea>';
+  }else{
+    const max=k==='name'?60:k==='city'?80:k==='breed'?80:k==='health'?160:40;
+    input='<input '+attrs+' type="'+(type||'text')+'" value="'+esc(v)+'" maxlength="'+max+'" '+(type==='number'?'min="0" max="'+(k==='alone'?24:1440)+'"':'')+(type==='file'?' accept="image/jpeg,image/png,image/webp"':'')+'>';
+  }
   return '<label>'+esc(label)+input+'</label>';
 }
-const form=(action,body,text,id='')=>`<form data-form="${action}" data-id="${id}">${body}<button class="primary">${text}</button></form>`;
+const form=(action,body,text,id='',extraBtn='')=>`<form data-form="${action}" data-id="${id}">${body}${extraBtn?`<div class="form-actions">${extraBtn}<button type="submit" class="primary">${text}</button></div>`:`<button type="submit" class="primary">${text}</button>`}</form>`;
 // El mismo catálogo define lo que ofrece el hogar y lo que necesita cada animal.
 const care = {
   Perro: {time:'walk', label:'Minutos diarios de paseo', features:{
@@ -50,7 +57,7 @@ function bindCareFields(values,form=modal.querySelector('form')){
   const selector=form.elements.species;
   const box=form.querySelector('[data-care]');
   const draft={...values};
-  const publishing=form.dataset.form==='new';
+  const publishing=form.dataset.form==='new'||form.dataset.form==='edit';
   function refresh(){
     // Mantener borradores al cambiar de especie, pero enviar solo los campos visibles.
     box.querySelectorAll('input').forEach(input=>{
@@ -107,13 +114,31 @@ function details(a){
   ${spec&&d[spec.time]?'<p>'+esc(spec.label)+' · '+esc(d[spec.time])+'</p>':''}${d.alone?'Hasta '+esc(d.alone)+' h de soledad.':''}
   ${m?.points?'<h3>Compatibilidad orientativa · '+m.value+' %</h3>'+m.points.map(([k,v,w])=>k+' '+v+'/'+w).join(' · ')+'<p>Las compatibilidades sin evaluar necesitan confirmación. Quien publica la ficha toma la decisión final.</p>':''}`;
 }
-function listingFields(){
+function listingFields(values={},includeStatus=false){
+  const v=k=>values[k]??'';
   return '<small>Solo adopciones sin compraventa. Indica el municipio, sin direcciones ni datos personales.</small><div class="grid">'+
-    ['name','species','age','city','breed','sex','energy','size'].map(k=>field(k,'',options[k]?'select':'',fields[k],true)).join('')+
-    ['dogs','cats','kids'].map((k,i)=>field(k,'','compat','Compatible con '+['perros','gatos','niños'][i])).join('')+
-    field('health')+field('alone','','number','Horas a solas como máximo')+'</div>'+
-    '<div data-care aria-live="polite"></div>'+field('experience',false,'check','Requiere experiencia')+field('special',false,'check','Necesidades especiales')+
-    field('story','','area',fields.story,true);
+    ['name','species','age','city','breed','sex','energy','size'].map(k=>field(k,v(k),options[k]?'select':'',fields[k],true)).join('')+
+    (includeStatus?field('status',v('status')||'Disponible','select',fields.status,true):'')+
+    ['dogs','cats','kids'].map((k,i)=>field(k,v(k),'compat','Compatible con '+['perros','gatos','niños'][i])).join('')+
+    field('health',v('health'))+field('alone',v('alone'),'number','Horas a solas como máximo')+'</div>'+
+    '<div data-care aria-live="polite"></div>'+field('experience',Boolean(values.experience),'check','Requiere experiencia')+field('special',Boolean(values.special),'check','Necesidades especiales')+
+    field('story',v('story'),'area',fields.story,true);
 }
-return {fields, options, field, form, care, forSpecies, bindCareFields, questionnaire, match, summary, details, listingFields};
+function listingPayload(values){
+  const details={};
+  for(const [k,v] of Object.entries(values)){
+    if(!['name','species','age','city','story','status','photo','publisher'].includes(k))details[k]=v;
+  }
+  const payload={
+    name:String(values.name||'').trim(),
+    species:String(values.species||'').trim(),
+    age:String(values.age||'').trim(),
+    city:String(values.city||'').trim(),
+    story:String(values.story||'').trim(),
+    details
+  };
+  if(values.status)payload.status=values.status;
+  return payload;
+}
+return {fields, options, field, form, care, forSpecies, bindCareFields, questionnaire, match, summary, details, listingFields, listingPayload};
 }

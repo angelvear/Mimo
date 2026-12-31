@@ -25,8 +25,11 @@ button.adopt-tag:hover { background:#f6e2d4 }
 .shelter-fields small { display:block;margin:10px 0;color:#685146;font-size:14px }
 .shelter-fields .primary { width:100%;margin-top:16px;padding:12px 16px;border-radius:24px;background:#7e2e20;color:white;font-weight:500 }
 .shelter-fields .primary:disabled { opacity:.5 }
+.shelter-fields .form-actions,.shelter-owner-actions { display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center }
+.shelter-fields .form-actions .primary,.shelter-owner-actions .primary { width:auto;margin-top:0;flex:1 }
+.shelter-owner-actions a { min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border-radius:24px;text-decoration:none }
 .shelter-fields .tags { display:flex;gap:6px;flex-wrap:wrap }
 .shelter-fields .tag { font-size:13px;border-radius:20px;padding:6px 10px;background:#f3e5da }
 .shelter-cover { width:100%;max-height:32dvh;object-fit:contain;background:#f6ece4;border-radius:16px;margin-bottom:12px }
 #feed-adoption [role=alert]:not(:empty) { color:#94241b;margin-top:10px }
-@media(max-width:420px) { .shelter-fields .grid { grid-template-columns:1fr } }
+@media(max-width:420px) { .shelter-fields .grid { grid-template-columns:1fr } .shelter-fields .form-actions,.shelter-owner-actions { flex-direction:column-reverse;align-items:stretch } .shelter-fields .form-actions button,.shelter-owner-actions button,.shelter-owner-actions a { width:100% } }

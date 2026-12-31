@@ -100,7 +100,12 @@ function createShelterFeed(api, esc, state, toast, registerAccount) {
     const intro = '<img class="shelter-cover" src="'+esc(a.photo)+'" alt="'+esc(a.name)+'">'+
       '<strong>'+esc(a.species)+' · '+esc(a.age)+' · '+esc(a.city)+'</strong><p>'+esc(a.title)+'</p>';
     let actions;
-    if (a.mine) actions = '<a class="m3-btn-filled" href="/adoptar.html#panel">Gestionar adopciones</a>';
+    if (a.mine && !a.demo) {
+      actions = '<div class="shelter-owner-actions">' +
+        '<button type="button" class="primary" data-step="edit">Editar</button>' +
+        '<a class="m3-btn-tonal" href="/adoptar.html#panel">Gestionar adopciones</a>' +
+        '</div>';
+    }
     else if (!canApply(a)) actions = '<p>Esta ficha ya no admite solicitudes.</p>';
     else if (a.requested) actions = '<p>Ya has enviado una solicitud para '+esc(a.name)+'.</p>';
     else if (account.demo) actions = '<p>Necesitas una cuenta personal para contactar con la protectora.</p>';
@@ -122,10 +127,21 @@ function createShelterFeed(api, esc, state, toast, registerAccount) {
       ui.field('message','','area','Cuéntale cómo sería su hogar',true)+
       ui.field('adult',false,'check',ui.fields.adult,true),'Confirmar solicitud'));
   }
+  function openEdit() {
+    if (!animal || !animal.mine || animal.demo) return;
+    const initial = {...animal.d, name: animal.name, species: animal.species, age: animal.age, city: animal.city, story: animal.story, status: animal.status};
+    open('Editar ficha de ' + animal.name,
+      ui.form('edit', ui.listingFields(initial, true), 'Guardar cambios', animal.id,
+        '<button type="button" class="m3-btn-text" data-step="cancel-edit">Cancelar</button>'));
+    ui.bindCareFields(animal.d);
+    content.querySelector('input,select,textarea')?.focus();
+  }
   content.onclick = e => {
-    const step = e.target.dataset.step;
+    const step = e.target.closest('[data-step]')?.dataset.step;
     if (step === 'prefs') preferences();
     if (step === 'apply') confirmRequest();
+    if (step === 'edit') openEdit();
+    if (step === 'cancel-edit') detail();
   };
   document.addEventListener('click',async e => {
     const target = e.target.closest('[data-listing],[data-offer]');
@@ -172,6 +188,32 @@ function createShelterFeed(api, esc, state, toast, registerAccount) {
         }
         if (current === version) modal.close();
         toast('Ficha publicada en Adoptar.');
+      } else if (action === 'edit') {
+        if (!animal || !animal.mine || animal.demo) return;
+        if (data.status === 'Adoptado' && animal.status !== 'Adoptado' && !confirm('¿Marcar como adoptado y cerrar las solicitudes?')) return;
+        const controls = [...modal.querySelectorAll('input,button,select,textarea')];
+        const idleLabel = submit.textContent;
+        submit.textContent = 'Guardando…';
+        controls.forEach(el => el.disabled = true);
+        let updated;
+        try {
+          updated = await api(endpoint + '/' + id, {method: 'PUT', body: JSON.stringify(ui.listingPayload(data))});
+        } finally {
+          controls.forEach(el => el.disabled = false);
+          submit.textContent = idleLabel;
+        }
+        if (version !== current) return;
+        animal = updated;
+        animal.d = JSON.parse(animal.details);
+        for (const post of state.posts) {
+          if (post.adoption?.id !== id) continue;
+          post.adoption.name = animal.name;
+          post.adoption.status = animal.status;
+          const button = document.querySelector('[data-post-card="'+post.id+'"] [data-listing]');
+          if (button) button.outerHTML = tag(post);
+        }
+        detail();
+        toast('Ficha actualizada.');
       } else if (action === 'prefs') {
         data.species = animal.species;
         if (!data.allowed || !data.space) throw Error('Necesitas permiso y espacio adecuado para adoptar.');

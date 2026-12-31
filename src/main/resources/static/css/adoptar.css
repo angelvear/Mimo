@@ -49,6 +49,12 @@ textarea{min-height:88px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .grid>*{min-width:0}
 form button.primary{width:100%;margin-top:14px}
+.form-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.form-actions button{min-height:44px}
+.form-actions button.primary{width:auto;margin-top:0;flex:1}
+.owner-actions{margin:14px 0}
+.panel>.row{flex-wrap:wrap}
+.panel>.row>b{flex:1;min-width:120px}
 .thumb{width:70px;height:70px;object-fit:cover;border-radius:14px}
 #notice:not([hidden]),dialog[open] [role=alert]:not(:empty){position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#382922;color:white;padding:12px 20px;border-radius:18px;max-width:90%;width:max-content}
 dialog[open] [role=alert]:not(:empty){position:sticky;transform:none;width:auto}
@@ -115,6 +121,7 @@ dialog .gallery .frame{height:min(38vh,360px)}
 .gallery button[data-step="-1"]{left:8px;right:auto}
 .gallery .counter{position:absolute;top:15px;left:50%;transform:translateX(-50%);border-radius:20px;color:white;background:#2c160cbf;padding:4px 10px;font-size:13px;pointer-events:none}
 .photo:has(.counter)>.tag{top:12px;left:9px;font-size:11px;padding:6px 8px}
+@media(max-width:480px){dialog .grid{grid-template-columns:1fr}.form-actions{flex-direction:column-reverse}.form-actions button{width:100%}}
 @media(max-width:420px){.photo:has(.counter)>button .wide{display:none}}
 
 @media (min-width:768px) {

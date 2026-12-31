@@ -59,9 +59,26 @@ public class AdoptionController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Usa una cuenta personal para publicar o contactar.");
     }
 
+    private static final List<String> STATUSES = List.of(
+            "Disponible", "En proceso", "Reservado", "En acogida", "Urgente", "No disponible", "Adoptado");
+
     public record Listing(@NotBlank @Size(max=60) String name, @NotBlank @Size(max=40) String species,
                           @NotBlank @Size(max=40) String age, @NotBlank @Size(max=80) String city,
                           @NotBlank @Size(max=800) String story) {}
+
+    public record UpdateListing(
+            @NotBlank(message = "El nombre es obligatorio.")
+            @Size(max = 60, message = "El nombre no puede superar los 60 caracteres.") String name,
+            @NotBlank(message = "La especie es obligatoria.")
+            @Size(max = 40, message = "La especie no puede superar los 40 caracteres.") String species,
+            @NotBlank(message = "La edad es obligatoria.")
+            @Size(max = 40, message = "La edad no puede superar los 40 caracteres.") String age,
+            @NotBlank(message = "El municipio es obligatorio.")
+            @Size(max = 80, message = "El municipio no puede superar los 80 caracteres.") String city,
+            @NotBlank(message = "La historia es obligatoria.")
+            @Size(max = 800, message = "La historia no puede superar los 800 caracteres.") String story,
+            JsonNode details,
+            String status) {}
 
     @GetMapping("/account")
     public Map<String,Object> account(@AuthenticationPrincipal AuthenticatedUser u) {
@@ -83,7 +100,7 @@ public class AdoptionController {
     }
 
     private void validate(JsonNode value) {
-        if (!value.isObject() || value.toString().length()>5000)
+        if (value == null || !value.isObject() || value.toString().length()>5000)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Revisa los datos.");
     }
 
@@ -146,6 +163,60 @@ public class AdoptionController {
                 """,url, caption == null || caption.isBlank() ? listing.story() : caption.strip(), listingId,folderId,user.userId()));
         }
         return Map.of("id",listingId);
+    }
+
+    @PutMapping("/{id}")
+    @Transactional
+    public Map<String, Object> update(@AuthenticationPrincipal AuthenticatedUser user,
+                                      @PathVariable UUID id,
+                                      @Valid @RequestBody UpdateListing listing) {
+        requirePersonalAccount(user);
+        var existing = db.queryForList("""
+            SELECT a.owner_id, a.status,
+                   EXISTS (SELECT 1 FROM active_adoptions x WHERE x.id = a.id) AS active
+            FROM adoptions a WHERE a.id = ?
+            """, id);
+        if (existing.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Ficha de adopción no encontrada.");
+        }
+        UUID ownerId = (UUID) existing.getFirst().get("owner_id");
+        if (ownerId == null || !ownerId.equals(user.userId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo puedes editar tus propias fichas de adopción.");
+        }
+        if (!Boolean.TRUE.equals(existing.getFirst().get("active"))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Esta ficha o solicitud ya no está disponible. Actualiza la lista.");
+        }
+        validate(listing.details());
+        String nextStatus = listing.status() == null || listing.status().isBlank()
+                ? (String) existing.getFirst().get("status")
+                : listing.status().strip();
+        if (!STATUSES.contains(nextStatus)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Estado no válido.");
+        }
+        check(db.update("""
+            UPDATE adoptions
+            SET name = ?, species = ?, age = ?, city = ?, story = ?, details = ?::jsonb, status = ?
+            WHERE id = ? AND owner_id = ? AND id IN (SELECT id FROM active_adoptions)
+            """,
+            listing.name().strip(),
+            listing.species().strip(),
+            listing.age().strip(),
+            listing.city().strip(),
+            listing.story().strip(),
+            listing.details().toString(),
+            nextStatus,
+            id,
+            user.userId()));
+        if ("Adoptado".equals(nextStatus)) {
+            db.update("UPDATE adoption_requests SET status='Adoptado' WHERE adoption_id=?", id);
+        }
+        var updated = list(user, id);
+        if (updated.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Esta ficha o solicitud ya no está disponible. Actualiza la lista.");
+        }
+        return updated.getFirst();
     }
 
     @PostMapping("/{id}/gallery")
@@ -267,7 +338,7 @@ public class AdoptionController {
     @PutMapping("/{id}/status")
     @Transactional
     public void status(@AuthenticationPrincipal AuthenticatedUser u,@PathVariable UUID id,@RequestParam String status) {
-        if (!List.of("Disponible","En proceso","Reservado","En acogida","Urgente","No disponible","Adoptado").contains(status))
+        if (!STATUSES.contains(status))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Estado no válido.");
         check(db.update("UPDATE adoptions SET status=? WHERE id=? AND owner_id=? AND id IN (SELECT id FROM active_adoptions)",status,id,u.userId()));
         if (status.equals("Adoptado")) db.update("UPDATE adoption_requests SET status='Adoptado' WHERE adoption_id=?",id);
